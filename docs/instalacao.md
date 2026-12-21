@@ -1,0 +1,40 @@
+# Instalação
+
+Uns 15 minutos, de preferência no computador. Tudo grátis.
+
+## 1. Planilha
+
+A planilha **Meu Painel** já está no seu Google Drive (pasta Meu Painel), com uma aba por pessoa, Comum e Auditoria. Copie o ID da URL:
+`https://docs.google.com/spreadsheets/d/`**ESTE_TRECHO**`/edit`.
+
+Pegue também o ID da planilha do **Minhas Despesas** e da **Meus Voos**, do mesmo jeito. O painel só lê essas duas; nunca grava nelas.
+
+## 2. Apps Script (API)
+
+1. Em <https://script.google.com>, **Novo projeto** e dê o nome `meupainel`.
+2. Abra <https://higormbg.github.io/meupainel/instalar/codigo.txt>, copie tudo e cole no lugar do conteúdo de `Código.gs`. Salve.
+3. Em **Configurações do projeto** (engrenagem), marque "Mostrar o arquivo de manifesto appsscript.json". Volte ao editor e troque o conteúdo do `appsscript.json` pelo de <https://higormbg.github.io/meupainel/instalar/manifesto.txt>. Salve.
+4. Em **Configurações do projeto › Propriedades do script**, adicione:
+
+| Propriedade | Valor |
+|---|---|
+| `SPREADSHEET_ID` | ID da planilha Meu Painel |
+| `DONOS` | `seu-email@gmail.com=Nome1, email-dela@gmail.com=Nome2` (o nome depois do `=` é o nome da aba) |
+| `DESPESAS_ID` | ID da planilha do Minhas Despesas |
+| `VOOS_ID` | ID da planilha do Meus Voos |
+
+5. No editor, escolha a função **`configurar`** e clique em **Executar**. Autorize (planilhas, enviar e-mail de alerta, serviços externos e gatilhos). O registro mostra quem tem acesso e se leu os outros dois apps.
+6. Rode **`testarPainel`**: o registro mostra o que apareceria no seu painel hoje.
+7. **Implantar › Nova implantação › App da Web**: executar como **Eu**, acesso **Qualquer pessoa**. Copie a URL que termina em `/exec`.
+
+"Qualquer pessoa" só deixa a API receber chamadas. Quem não está em `DONOS` não vê nada, e a tentativa vira alerta por e-mail.
+
+## 3. App
+
+1. Em `web/js/config.js`: `MODE: 'live'` e `API_URL: '<URL /exec>'`.
+2. Abra <https://higormbg.github.io/meupainel/> no Safari, entre com o Google e use **Compartilhar › Adicionar à Tela de Início**.
+3. Abra pelo ícone e toque em **Mais › Ligar avisos**. No iPhone, o aviso só chega com o app aberto pela Tela de Início.
+
+## 4. Publicação automática da API (opcional)
+
+Igual ao Minhas Despesas e ao Meus Voos: com os segredos `CLASPRC_JSON` (conteúdo do `.clasprc.json`) e `APPS_SCRIPT_ID` (Configurações do projeto › ID do script) em **Settings › Secrets and variables › Actions**, cada mudança em `api/` publica uma versão nova na mesma URL `/exec`.
