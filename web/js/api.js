@@ -3,8 +3,8 @@
 // assinada, mesmo esquema dos outros apps). A última resposta fica no aparelho (só com sessão
 // válida) para abrir rápido; quem decide acesso é sempre a API.
 
-import { CONFIG } from './config.js?v=0.2.1';
-import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.2.1';
+import { CONFIG } from './config.js?v=0.2.2';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.2.2';
 
 const SESSION_KEY = 'mp_session';
 const CACHE_KEY = 'mp_cache';
@@ -76,7 +76,7 @@ export function aparelho(ua = navigator.userAgent) {
 
 let demo = null;
 async function demoDados() {
-  if (!demo) { const m = await import('./demo.js?v=0.2.1'); demo = m.criarDemo(); }
+  if (!demo) { const m = await import('./demo.js?v=0.2.2'); demo = m.criarDemo(); }
   return demo;
 }
 

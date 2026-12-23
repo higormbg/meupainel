@@ -1,12 +1,12 @@
 // Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.2.1';
-import { api } from './api.js?v=0.2.1';
+import { CONFIG } from './config.js?v=0.2.2';
+import { api } from './api.js?v=0.2.2';
 import {
-  esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt,
-} from './ui.js?v=0.2.1';
-import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.2.1';
+  esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt, somaMeses,
+} from './ui.js?v=0.2.2';
+import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.2.2';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -29,19 +29,29 @@ function iconeDe(it) {
 const hrefEditar = (it) => `#/editar/${encodeURIComponent(it.aba)}/${encodeURIComponent(it.id)}`;
 const maiuscula = (s) => s.replace(/^./, (c) => c.toUpperCase());
 
+const PASSAPORTE = /\bpassaporte\b/i;
+/** Passaporte: muitos países só aceitam com 6 meses de validade pela frente. */
+function limiteViagem(it, hoje) {
+  if (!it.vence || it.estado === 'feito' || !PASSAPORTE.test(it.item)) return '';
+  const ate = somaMeses(it.vence, -6);
+  return ate > hoje ? `Para viajar, conte com ele até ${dataCurta(ate, hoje)}: muitos países pedem 6 meses de validade.`
+    : 'Muitos países pedem 6 meses de validade: confira a regra do destino antes de viajar com ele.';
+}
+
 /** Linha das listas: toque abre os detalhes ali mesmo; no que pede atenção, arrastar conclui. */
 function linha(it, d) {
   const chave = chaveDe(it), aberto = tela.aberto === chave, fonte = deQuem(it, d);
   const data = it.vence ? dataCurta(it.vence, d.hoje) : '';
   const sub = it.pendente ? 'Salvando…' : it.estado === 'semdata' ? 'Sem data' : it.estado === 'feito' ? `Feito em ${dataCurta(it.feitoEm, d.hoje)}` : atencao(it) ? data : `${data}, ${quandoTxt(it.dias)}`;
   const curto = atencao(it) || it.estado === 'semdata'; // cabe na mesma linha; nos outros, vai nos detalhes
-  const podeFeito = editavel(it) && !it.pendente && it.vence && it.estado !== 'feito';
+  const naHora = atencao(it) || it.estado === 'semdata'; // longe do prazo não há o que marcar: só um "Editar" discreto
+  const podeFeito = editavel(it) && !it.pendente && atencao(it);
   const ciclo = it.repete ? it.repete * 30.4 : 365;
-  const detalhes = [it.obs, fonte && !curto ? `De: ${fonte}.` : '', it.repete ? `Repete ${repeteTxt(it.repete)}.` : ''].filter(Boolean).map(esc).join('<br>');
+  const detalhes = [it.obs, limiteViagem(it, d.hoje), fonte && !curto ? `De: ${fonte}.` : '', it.repete ? `Repete ${repeteTxt(it.repete)}.` : ''].filter(Boolean).map(esc).join('<br>');
   const botoes = it.pendente ? '' : editavel(it)
-    ? `<a class="btn btn-sec" href="${hrefEditar(it)}">${it.vence ? 'Editar' : 'Pôr a data'}</a>${podeFeito ? '<button class="btn btn-pri" data-action="feito">Já fiz</button>' : ''}`
-    : `<a class="btn btn-sec" href="${esc(CONFIG.LINKS.lembretes)}" target="_blank" rel="noopener">Abrir no Minhas Despesas ${icon('sair', 'ico ico-sm')}</a>`;
-  return `<li class="li li-${esc(it.estado)}${aberto ? ' aberto' : ''}" data-chave="${esc(chave)}" data-id="${esc(it.id)}" data-aba="${esc(it.aba)}" data-vence="${esc(it.vence)}" data-repete="${esc(it.repete)}"${podeFeito && atencao(it) ? ' data-arrasta' : ''}><div class="li-dentro">
+    ? `<a class="${naHora ? 'btn btn-sec' : 'link'}" href="${hrefEditar(it)}">${it.vence ? 'Editar' : 'Pôr a data'}</a>${podeFeito ? '<button class="btn btn-pri" data-action="feito">Já fiz</button>' : ''}`
+    : `<a class="${naHora ? 'btn btn-sec' : 'link'}" href="${esc(CONFIG.LINKS.lembretes)}" target="_blank" rel="noopener">Abrir no Minhas Despesas ${icon('sair', 'ico ico-sm')}</a>`;
+  return `<li class="li li-${esc(it.estado)}${aberto ? ' aberto' : ''}" data-chave="${esc(chave)}" data-id="${esc(it.id)}" data-aba="${esc(it.aba)}" data-vence="${esc(it.vence)}" data-repete="${esc(it.repete)}"${podeFeito ? ' data-arrasta' : ''}><div class="li-dentro">
     <div class="atras" aria-hidden="true">${icon('visto')}Já fiz</div>
     <div class="frente"><button class="linha" data-action="abrir" aria-expanded="${aberto}">${icon(iconeDe(it))}
       <span class="linha-txt"><b>${esc(it.item)}</b>${atencao(it) ? `<em>${esc(maiuscula(quandoTxt(it.dias)))}</em>` : ''}<span>${esc(sub)}${fonte && curto ? ` • ${esc(fonte)}` : ''}</span></span>${icon('chevron', 'ico seta')}</button>
@@ -156,7 +166,7 @@ export async function telaVencimentos() {
 
 const TIPOS = ['Documento', 'Casa', 'Pet', 'Garantia', 'Saúde', 'Outro'];
 const REPETE = [[0, 'Não repete'], [1, 'Todo mês'], [6, 'A cada 6 meses'], [12, 'Todo ano'], [24, 'A cada 2 anos'], [60, 'A cada 5 anos'], [120, 'A cada 10 anos']];
-const AVISAR = [[0, 'No dia'], [7, '7 dias antes'], [15, '15 dias antes'], [30, '30 dias antes'], [60, '60 dias antes'], [90, '90 dias antes'], [180, '6 meses antes']];
+const AVISAR = [[0, 'No dia'], [7, '7 dias antes'], [15, '15 dias antes'], [30, '30 dias antes'], [60, '60 dias antes'], [90, '90 dias antes'], [180, '6 meses antes'], [270, '9 meses antes'], [365, '1 ano antes']];
 
 function opcoes(lista, atual) {
   const xs = lista.some(([v]) => Number(v) === Number(atual)) ? lista : [...lista, [Number(atual), `${atual}`]];

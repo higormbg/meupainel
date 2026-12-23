@@ -5,7 +5,7 @@
 export const CONFIG = Object.freeze({
   APP_NAME: 'Meu Painel',
   // A cada publicação: suba VERSION aqui e em sw.js.
-  VERSION: '0.2.1',
+  VERSION: '0.2.2',
   RELEASE_DATE: '2026-12-23',
   // Data e hora da publicação (horário de Brasília). O deploy preenche sozinho.
   BUILD: '',

@@ -1,8 +1,8 @@
 // Demonstração: vencimentos fictícios, com datas relativas a hoje. Nada aqui é dado real.
 // Segue as mesmas regras da API (api/Regras.gs) de forma simplificada.
 
-import { hojeIso, somaDias } from './ui.js?v=0.2.1';
-import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.2.1';
+import { hojeIso, somaDias } from './ui.js?v=0.2.2';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.2.2';
 
 export function criarDemo() {
   const h = hojeIso();
