@@ -102,12 +102,15 @@ export function dataLonga(iso) {
   return `${SEMANA_LONGA[new Date(y, m - 1, d).getDay()]}, ${d} de ${nomes[m - 1]}`;
 }
 
-/** Texto curto de quando vence: "hoje", "amanhã", "em 12 dias", "venceu há 3 dias". */
+/** Texto curto de quando vence: "hoje", "amanhã", "em 12 dias", "em 4 anos", "venceu há 3 dias". */
 export function quandoTxt(dias) {
   if (dias === null || dias === undefined) return 'sem data';
   if (dias === 0) return 'hoje';
   if (dias === 1) return 'amanhã';
-  if (dias > 1) return dias > 60 ? `em ${Math.round(dias / 30)} meses` : `em ${dias} dias`;
+  if (dias > 1) {
+    const meses = Math.round(dias / 30.44);
+    return dias <= 60 ? `em ${dias} dias` : meses < 24 ? `em ${meses} meses` : `em ${Math.round(dias / 365.25)} anos`;
+  }
   if (dias === -1) return 'venceu ontem';
   return `venceu há ${-dias} dias`;
 }

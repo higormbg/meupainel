@@ -1,13 +1,13 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.2.0';
-import { api } from './api.js?v=0.2.0';
-import { esc, icon, toast, dataCurta, dataLonga, hojeIso, somaMeses } from './ui.js?v=0.2.0';
+import { CONFIG } from './config.js?v=0.2.1';
+import { api } from './api.js?v=0.2.1';
+import { esc, icon, toast, dataCurta, dataLonga, hojeIso, somaMeses } from './ui.js?v=0.2.1';
 import {
   telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush,
   versaoPublicada, abrirLinha, zerarTela, girarRelogio, soltarRelogio, relogioHoje, passoRelogio,
-} from './telas.js?v=0.2.0';
-import { iniciarToque, ocupado } from './toque.js?v=0.2.0';
+} from './telas.js?v=0.2.1';
+import { iniciarToque, ocupado } from './toque.js?v=0.2.1';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
@@ -51,10 +51,12 @@ function barras(nome) {
 
 // ---------- Folha (cadastro) ----------
 
+let rascunho = null;
 let folhaDeDentro = false; // aberta a partir de uma tela do app: "voltar" é voltar no histórico
 const naFolha = () => $folha.classList.contains('is-on');
 async function abrirFolha(nome, arg, arg2) {
-  const t = await telaForm(nome === 'novo' ? '' : arg, nome === 'novo' ? '' : arg2);
+  const digitado = rascunho; rascunho = null;
+  const t = await telaForm(nome === 'novo' ? '' : arg, nome === 'novo' ? '' : arg2, digitado);
   if (rota().nome !== nome) return;
   $folha.innerHTML = `<h2 id="folha-titulo" tabindex="-1">${esc(TITULOS[nome])}</h2>${t.html}`;
   $folha.scrollTop = 0;
@@ -152,41 +154,44 @@ async function salvarForm(form) {
   if (!item.item) { toast('Dê um nome ao vencimento.'); form.item.focus(); return; }
   item.id = form.dataset.id || '';
   item.abaOriginal = form.dataset.abaOriginal || '';
-  const btn = form.querySelector('[type=submit]');
-  btn.disabled = true; btn.textContent = 'Salvando…';
+  form.querySelector('[type=submit]').disabled = true;
+  const gravou = api.salvar(item); // a lista já muda; a planilha é gravada por trás
+  const destino = item.id ? `#/editar/${encodeURIComponent(item.abaOriginal)}/${encodeURIComponent(item.id)}` : '#/novo';
+  fecharFolha();
   try {
-    await api.salvar(item);
+    await gravou;
     toast(item.vence ? 'Salvo.' : 'Salvo sem data: ele fica em "Sem data" até você pôr uma.');
-    fecharFolha();
-  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = 'Salvar'; }
+  } catch (e) {
+    toast(`Não salvou. ${e.message}`, { txt: 'Abrir de novo', fn: () => { rascunho = item; location.hash = destino; } });
+  }
 }
 
 const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** "Já fiz": guarda na planilha, recolhe a linha e oferece desfazer. */
+const redesenhar = () => { if (!SUB.includes(rota().nome)) render(); };
+
+/** "Já fiz": recolhe a linha na hora, grava por trás e oferece desfazer. */
 async function marcarFeito(li) {
   if (li.dataset.ocupado) return;
   li.dataset.ocupado = '1';
   const { id, aba, vence } = li.dataset, repete = Number(li.dataset.repete) || 0;
-  const frente = li.querySelector('.frente'), btn = li.querySelector('[data-action=feito]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
+  const gravou = api.feito(id, aba, vence, true);
+  gravou.catch(() => {}); // tratado abaixo, depois da animação
+  if (!semMovimento()) { li.classList.add('sumindo'); await new Promise((ok) => { setTimeout(ok, 330); }); }
+  zerarTela();
+  toast(repete ? `Feito. Próximo em ${dataCurta(somaMeses(vence, repete), '')}.` : 'Feito.', { txt: 'Desfazer', fn: () => desfazer(id, aba, vence) });
+  redesenhar();
   try {
-    const r = await api.feito(id, aba, vence, true);
-    if (!semMovimento()) { li.classList.add('sumindo'); await new Promise((ok) => { setTimeout(ok, 330); }); }
-    zerarTela();
+    const r = await gravou;
     if (r && r.semMudanca) toast('Já estava marcado.');
-    else toast(repete ? `Feito. Próximo em ${dataCurta(somaMeses(vence, repete), '')}.` : 'Feito.', { txt: 'Desfazer', fn: () => desfazer(id, aba, vence) });
-    if (!SUB.includes(rota().nome)) render();
-  } catch (e) {
-    toast(e.message);
-    delete li.dataset.ocupado;
-    frente.style.transform = '';
-    li.classList.remove('pronto');
-    if (btn) { btn.disabled = false; btn.textContent = 'Já fiz'; }
-  }
+  } catch (e) { toast(`Não marcou. ${e.message}`); }
 }
 async function desfazer(id, aba, vence) {
-  try { await api.feito(id, aba, vence, false); toast('Desfeito.'); if (!SUB.includes(rota().nome)) render(); } catch (e) { toast(e.message); }
+  const gravou = api.feito(id, aba, vence, false);
+  gravou.catch(() => {});
+  await Promise.resolve();
+  redesenhar();
+  try { await gravou; toast('Desfeito.'); } catch (e) { toast(`Não desfez. ${e.message}`); }
 }
 
 const ACOES = {
@@ -198,13 +203,17 @@ const ACOES = {
   feito: (el) => marcarFeito(el.closest('.li')),
   desfazer: async (el) => {
     el.disabled = true;
-    try { await api.feito(el.dataset.id, el.dataset.aba, el.dataset.vence, false); toast('Desfeito.'); fecharFolha(); } catch (e) { toast(e.message); el.disabled = false; }
+    const { id, aba, vence } = el.dataset;
+    fecharFolha();
+    await desfazer(id, aba, vence);
   },
   excluir: () => { const c = document.getElementById('confirmar'); c.hidden = false; c.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   'excluir-nao': () => { document.getElementById('confirmar').hidden = true; },
   'excluir-sim': async (el) => {
     el.disabled = true;
-    try { await api.excluir(el.dataset.id, el.dataset.aba); toast('Excluído.'); fecharFolha(); } catch (e) { el.disabled = false; toast(e.message); }
+    const gravou = api.excluir(el.dataset.id, el.dataset.aba);
+    fecharFolha();
+    try { await gravou; toast('Excluído.'); } catch (e) { toast(`Não excluiu. ${e.message}`); }
   },
   'push-ligar': async () => { try { await ligarPush(); toast('Avisos ligados.'); render(); } catch (e) { toast(e.message || 'Não deu para ligar os avisos.'); } },
   'push-desligar': async () => { await desligarPush(); toast('Avisos desligados.'); render(); },

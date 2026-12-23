@@ -1,16 +1,8 @@
 // Demonstração: vencimentos fictícios, com datas relativas a hoje. Nada aqui é dado real.
 // Segue as mesmas regras da API (api/Regras.gs) de forma simplificada.
 
-import { hojeIso, somaDias, somaMeses, diasEntre } from './ui.js?v=0.2.0';
-
-function situacao(it, hoje) {
-  if (!it.vence) return { estado: 'semdata', dias: null };
-  const dias = diasEntre(hoje, it.vence);
-  if (!it.repete && it.feitoEm) return { estado: 'feito', dias };
-  if (dias < 0) return { estado: 'vencido', dias };
-  if (dias <= it.avisar) return { estado: 'prazo', dias };
-  return { estado: 'depois', dias };
-}
+import { hojeIso, somaDias } from './ui.js?v=0.2.1';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.2.1';
 
 export function criarDemo() {
   const h = hojeIso();
@@ -34,10 +26,8 @@ export function criarDemo() {
   const faturas = [{ cartao: 'Cartão fictício', vence: somaDias(h, 4), dias: 4, valor: 1234.56 }, { cartao: 'Outro cartão', vence: somaDias(h, 6), dias: 6, valor: 480 }];
   const voos = [{ id: 'v1', voo: 'XX 1234', data: somaDias(h, 6), partida: '07:40', origem: 'AAA', destino: 'BBB', status: 'programado', dias: 6 }];
 
-  const peso = { vencido: 0, prazo: 1, depois: 2, feito: 3, semdata: 4 };
   const dados = () => {
-    const xs = itens.map((it) => ({ ...it, ...situacao(it, h) }))
-      .sort((a, b) => (peso[a.estado] - peso[b.estado]) || ((a.dias ?? 1e9) - (b.dias ?? 1e9)) || a.item.localeCompare(b.item, 'pt-BR'));
+    const xs = arrumar(itens, h);
     return {
       hoje: h, nome: 'Você', abas: ['Você', 'Comum'], itens: xs, faturas, voos,
       fontes: { despesas: 'ok', faturas: 'ok', voos: 'ok' }, aviso: { q: new Date().toISOString(), ok: true, m: 'nada novo' }, aparelhos: 0,
@@ -45,24 +35,8 @@ export function criarDemo() {
   };
   return {
     dados,
-    salvar(e) {
-      const it = e.id ? itens.find((x) => x.id === e.id) : null;
-      const novo = { ...base, ...(it || {}), ...e, id: e.id || `d${++n}`, repete: Number(e.repete) || 0, avisar: Number(e.avisar) || 0 };
-      if (it && it.vence !== e.vence) Object.assign(novo, { feitoEm: '', feitoPor: '', anterior: '' });
-      itens = [...itens.filter((x) => x.id !== novo.id), novo];
-      return { id: novo.id, aba: novo.aba };
-    },
-    excluir(id) { itens = itens.filter((x) => x.id !== id); },
-    feito(id, aba, vence, feito) {
-      const it = itens.find((x) => x.id === id);
-      if (!it) return { ok: true };
-      if (feito) {
-        if (it.vence !== vence) return { ok: true, semMudanca: true };
-        Object.assign(it, { anterior: it.vence, feitoEm: h, feitoPor: 'você', vence: it.repete ? somaMeses(it.vence, it.repete) : it.vence });
-      } else if (it.feitoEm) {
-        Object.assign(it, { vence: it.anterior || it.vence, feitoEm: '', feitoPor: '', anterior: '' });
-      }
-      return { ok: true };
-    },
+    salvar(e) { itens = aplicarSalvar(itens, e, `d${++n}`); },
+    excluir(id, aba) { itens = aplicarExcluir(itens, id, aba); },
+    feito(id, aba, vence, feito) { itens = aplicarFeito(itens, { id, aba, vence, feito, hoje: h, por: 'você' }); },
   };
 }

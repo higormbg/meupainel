@@ -1,12 +1,12 @@
 // Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.2.0';
-import { api } from './api.js?v=0.2.0';
+import { CONFIG } from './config.js?v=0.2.1';
+import { api } from './api.js?v=0.2.1';
 import {
   esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt,
-} from './ui.js?v=0.2.0';
-import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.2.0';
+} from './ui.js?v=0.2.1';
+import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.2.1';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -33,12 +33,12 @@ const maiuscula = (s) => s.replace(/^./, (c) => c.toUpperCase());
 function linha(it, d) {
   const chave = chaveDe(it), aberto = tela.aberto === chave, fonte = deQuem(it, d);
   const data = it.vence ? dataCurta(it.vence, d.hoje) : '';
-  const sub = it.estado === 'semdata' ? 'Sem data' : it.estado === 'feito' ? `Feito em ${dataCurta(it.feitoEm, d.hoje)}` : atencao(it) ? data : `${data}, ${quandoTxt(it.dias)}`;
+  const sub = it.pendente ? 'Salvando…' : it.estado === 'semdata' ? 'Sem data' : it.estado === 'feito' ? `Feito em ${dataCurta(it.feitoEm, d.hoje)}` : atencao(it) ? data : `${data}, ${quandoTxt(it.dias)}`;
   const curto = atencao(it) || it.estado === 'semdata'; // cabe na mesma linha; nos outros, vai nos detalhes
-  const podeFeito = editavel(it) && it.vence && it.estado !== 'feito';
+  const podeFeito = editavel(it) && !it.pendente && it.vence && it.estado !== 'feito';
   const ciclo = it.repete ? it.repete * 30.4 : 365;
   const detalhes = [it.obs, fonte && !curto ? `De: ${fonte}.` : '', it.repete ? `Repete ${repeteTxt(it.repete)}.` : ''].filter(Boolean).map(esc).join('<br>');
-  const botoes = editavel(it)
+  const botoes = it.pendente ? '' : editavel(it)
     ? `<a class="btn btn-sec" href="${hrefEditar(it)}">${it.vence ? 'Editar' : 'Pôr a data'}</a>${podeFeito ? '<button class="btn btn-pri" data-action="feito">Já fiz</button>' : ''}`
     : `<a class="btn btn-sec" href="${esc(CONFIG.LINKS.lembretes)}" target="_blank" rel="noopener">Abrir no Minhas Despesas ${icon('sair', 'ico ico-sm')}</a>`;
   return `<li class="li li-${esc(it.estado)}${aberto ? ' aberto' : ''}" data-chave="${esc(chave)}" data-id="${esc(it.id)}" data-aba="${esc(it.aba)}" data-vence="${esc(it.vence)}" data-repete="${esc(it.repete)}"${podeFeito && atencao(it) ? ' data-arrasta' : ''}><div class="li-dentro">
@@ -46,7 +46,7 @@ function linha(it, d) {
     <div class="frente"><button class="linha" data-action="abrir" aria-expanded="${aberto}">${icon(iconeDe(it))}
       <span class="linha-txt"><b>${esc(it.item)}</b>${atencao(it) ? `<em>${esc(maiuscula(quandoTxt(it.dias)))}</em>` : ''}<span>${esc(sub)}${fonte && curto ? ` • ${esc(fonte)}` : ''}</span></span>${icon('chevron', 'ico seta')}</button>
       <div class="gaveta"><div><div class="gaveta-dentro">${it.vence && it.estado !== 'feito' ? barra(1 - it.dias / ciclo, `Quanto já passou até ${data}`) : ''}
-        ${detalhes ? `<p>${detalhes}</p>` : ''}<div class="acoes">${botoes}</div></div></div></div></div></div></li>`;
+        ${detalhes ? `<p>${detalhes}</p>` : ''}${botoes ? `<div class="acoes">${botoes}</div>` : ''}</div></div></div></div></div></li>`;
 }
 const cartao = (xs, d, cls = '') => `<ul class="lista ${cls}">${xs.map((it) => linha(it, d)).join('')}</ul>`;
 
@@ -163,11 +163,12 @@ function opcoes(lista, atual) {
   return xs.map(([v, t]) => `<option value="${esc(v)}" ${Number(v) === Number(atual) ? 'selected' : ''}>${esc(t)}</option>`).join('');
 }
 
-export async function telaForm(aba, id) {
+/** rascunho: o que a pessoa digitou numa gravação que falhou, para não perder. */
+export async function telaForm(aba, id, rascunho = null) {
   const d = await api.dados();
   const it = id ? d.itens.find((x) => x.id === id && x.aba === aba && editavel(x)) : null;
   if (id && !it) return { html: `<div class="vazio">${icon('alert', 'ico ico-xl')}<h1>Não encontrado</h1><p class="muted">Ele pode ter sido apagado em outro aparelho.</p><button class="btn" data-action="voltar">Voltar</button></div>` };
-  const v = it || { item: '', tipo: 'Documento', vence: '', repete: 12, avisar: 30, obs: '', aba: d.nome };
+  const v = rascunho || it || { item: '', tipo: 'Documento', vence: '', repete: 12, avisar: 30, obs: '', aba: d.nome };
   const desfazer = it && it.feitoEm
     ? `<button type="button" class="btn btn-sec" data-action="desfazer" data-id="${esc(it.id)}" data-aba="${esc(it.aba)}" data-vence="${esc(it.anterior || it.vence)}">Desfazer o último "Já fiz"</button>
        <p class="fine muted">Feito em ${esc(dataCurta(it.feitoEm, d.hoje))}${it.feitoPor ? ` por ${esc(it.feitoPor)}` : ''}.</p>` : '';

@@ -3,7 +3,8 @@
 // assinada, mesmo esquema dos outros apps). A última resposta fica no aparelho (só com sessão
 // válida) para abrir rápido; quem decide acesso é sempre a API.
 
-import { CONFIG } from './config.js?v=0.2.0';
+import { CONFIG } from './config.js?v=0.2.1';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.2.1';
 
 const SESSION_KEY = 'mp_session';
 const CACHE_KEY = 'mp_cache';
@@ -38,7 +39,7 @@ else if (!DEMO && sessaoValida()) espelharSessao(ler(SESSION_KEY));
 
 function erro(code, message) { const e = new Error(message); e.code = code; return e; }
 
-async function request(action, params = {}, limiteMs = 30000) {
+async function request(action, params = {}, limiteMs = 30000, keepalive = false) {
   if (!CONFIG.API_URL) throw erro('MISCONFIGURED', 'API_URL não configurada.');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), limiteMs);
@@ -47,6 +48,7 @@ async function request(action, params = {}, limiteMs = 30000) {
     // text/plain evita o preflight de CORS, que o Apps Script não trata.
     const res = await fetch(CONFIG.API_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctrl.signal,
+      keepalive, // gravação: segue mesmo se a pessoa fechar o app
       body: JSON.stringify({ action, params, session: ler(SESSION_KEY) }),
     });
     const txt = await res.text();
@@ -74,8 +76,47 @@ export function aparelho(ua = navigator.userAgent) {
 
 let demo = null;
 async function demoDados() {
-  if (!demo) { const m = await import('./demo.js?v=0.2.0'); demo = m.criarDemo(); }
+  if (!demo) { const m = await import('./demo.js?v=0.2.1'); demo = m.criarDemo(); }
   return demo;
+}
+
+// ---------- Leitura e gravação por trás ----------
+
+let confirmado = null; // última cópia que veio da planilha
+let fila = Promise.resolve(); // gravações, uma de cada vez e na ordem dos toques
+let pendentes = 0, novos = 0, mudancas = 0, falhou = false;
+
+/** Lê a planilha. Se a pessoa mudou algo no meio da leitura, a resposta já nasceu velha: descarta. */
+async function lerPlanilha() {
+  const antes = mudancas;
+  const d = await request('painel.dados');
+  if (!sessaoValida()) return false; // saiu enquanto carregava: não guarda nada no aparelho
+  if (antes !== mudancas && dados) return false;
+  confirmado = dados = d;
+  gravar(CACHE_KEY, JSON.stringify(d));
+  gravar(CONF_KEY, new Date().toISOString());
+  return true;
+}
+
+function gravarPorTras(aplicar, id, aba, action, params) {
+  mudancas += 1; pendentes += 1;
+  const itens = aplicar(dados.itens).map((it) => (it.origem === 'painel' && it.id === id && it.aba === aba ? { ...it, pendente: true } : it));
+  // Os lembretes do Minhas Despesas já vêm com a situação certa e só entram na ordem.
+  dados = { ...dados, itens: arrumar(itens, dados.hoje) };
+  const p = fila.then(() => request(action, params, 30000, true));
+  p.catch(() => { falhou = true; });
+  fila = p.catch(() => {}).then(async () => {
+    pendentes -= 1;
+    if (pendentes || !dados) return;
+    try { await lerPlanilha(); } catch {
+      // Não deu para reler: sem falha, vale o que está na tela; com falha, volta ao último confirmado.
+      if (dados) dados = falhou ? confirmado : { ...dados, itens: dados.itens.map((it) => ({ ...it, pendente: undefined })) };
+    }
+    if (pendentes) return;
+    falhou = false;
+    emitir('data');
+  });
+  return p;
 }
 
 export const api = {
@@ -91,6 +132,7 @@ export const api = {
   },
   async logout() {
     if (DEMO) { demoLogado = false; return; }
+    await fila;
     try { await request('auth.logout'); } catch { /* ignora */ }
     limparLocal();
   },
@@ -103,46 +145,39 @@ export const api = {
       const c = ler(CACHE_KEY);
       if (c && sessaoValida()) {
         try {
-          dados = JSON.parse(c);
+          confirmado = dados = JSON.parse(c);
           this.atualizarEmSegundoPlano();
           return dados;
         } catch { /* refaz */ }
       }
     }
-    dados = await request('painel.dados');
-    gravar(CACHE_KEY, JSON.stringify(dados));
-    gravar(CONF_KEY, new Date().toISOString());
+    await fila;
+    await lerPlanilha();
     return dados;
   },
   atualizarEmSegundoPlano() {
-    request('painel.dados').then((d) => {
-      if (!sessaoValida()) return; // saiu enquanto carregava: não guarda nada no aparelho
-      const mudou = JSON.stringify(d) !== JSON.stringify(dados);
-      dados = d; gravar(CACHE_KEY, JSON.stringify(d)); gravar(CONF_KEY, new Date().toISOString());
-      if (mudou) emitir('data');
-    }).catch(() => emitir('offline'));
+    if (pendentes) return;
+    const antes = JSON.stringify(dados);
+    lerPlanilha().then((leu) => { if (leu && JSON.stringify(dados) !== antes) emitir('data'); }).catch(() => emitir('offline'));
   },
-
   /** Data e hora (ISO) da última leitura da planilha, ou '' se ainda não houve. */
   conferidoEm() { return DEMO ? new Date().toISOString() : ler(CONF_KEY) || ''; },
 
+  // Gravações: a tela muda na hora e a planilha é gravada por trás. A promessa devolvida termina
+  // quando a planilha confirma (ou falha, e aí a tela volta ao que está gravado).
   async salvar(item) {
     if (DEMO) return (await demoDados()).salvar(item);
-    const r = await request('venc.salvar', { item });
-    await this.dados({ forcar: true });
-    return r;
+    const idNovo = `novo-${++novos}`;
+    return gravarPorTras((xs) => aplicarSalvar(xs, item, idNovo), item.id || idNovo, item.aba, 'venc.salvar', { item });
   },
   async excluir(id, aba) {
     if (DEMO) return (await demoDados()).excluir(id, aba);
-    await request('venc.excluir', { id, aba });
-    await this.dados({ forcar: true });
+    return gravarPorTras((xs) => aplicarExcluir(xs, id, aba), id, aba, 'venc.excluir', { id, aba });
   },
   /** Já fiz (feito = true) ou Desfazer (feito = false). vence: a data que a tela mostra. */
   async feito(id, aba, vence, feito = true) {
     if (DEMO) return (await demoDados()).feito(id, aba, vence, feito);
-    const r = await request('venc.feito', { id, aba, vence, feito });
-    await this.dados({ forcar: true });
-    return r;
+    return gravarPorTras((xs) => aplicarFeito(xs, { id, aba, vence, feito, hoje: dados.hoje }), id, aba, 'venc.feito', { id, aba, vence, feito });
   },
   async push(acao, params = {}) {
     if (DEMO) throw erro('DEMO', 'Indisponível na demonstração.');
