@@ -5,10 +5,12 @@
 export const CONFIG = Object.freeze({
   APP_NAME: 'Meu Painel',
   // A cada publicação: suba VERSION aqui e em sw.js.
-  VERSION: '0.1.2',
+  VERSION: '0.2.0',
   RELEASE_DATE: '2026-12-23',
   // Data e hora da publicação (horário de Brasília). O deploy preenche sozinho.
   BUILD: '',
+  // Número do ajuste: soma 1 a cada mudança publicada. O deploy preenche sozinho.
+  AJUSTE: '',
 
   // 'demo' usa vencimentos fictícios (js/demo.js), sem login.
   // 'live' usa a API do Apps Script e exige API_URL.

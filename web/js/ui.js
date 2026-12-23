@@ -3,6 +3,15 @@
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const ICONS = {
+  visto: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  doc: '<rect x="4" y="6" width="16" height="13" rx="2.5"/><path d="M9.5 6V4h5v2M9 16c.6-1.6 5.4-1.6 6 0"/><circle cx="12" cy="11.3" r="1.7"/>',
+  pet: '<circle cx="7" cy="10" r="1.7"/><circle cx="12" cy="7" r="1.7"/><circle cx="17" cy="10" r="1.7"/><path d="M12 12c-2.6 0-4.6 3-4 4.8.7 2 2.5.9 4 .9s3.3 1.1 4-.9c.6-1.8-1.4-4.8-4-4.8z"/>',
+  carro: '<path d="M4 16v-3.5L6 7h12l2 5.500V16zM4 12.500h16"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',
+  moto: '<circle cx="5.5" cy="16" r="3"/><circle cx="18.5" cy="16" r="3"/><path d="M5.5 16l4-5h5l4 5M14.500 11 13 7h3"/>',
+  folha: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  saude: '<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>',
+  escudo: '<path d="M12 3l7.500 2.800V11c0 5-3.200 8.300-7.500 10-4.300-1.700-7.500-5-7.500-10V5.800z"/>',
+  sair: '<path d="M8 16 17 7M9.500 7H17v7.500"/>',
   home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
@@ -27,7 +36,8 @@ export function icon(name, cls = 'ico') {
 }
 
 let toastTimer = null;
-export function toast(msg) {
+/** Aviso curto embaixo. `botao` = { txt, fn } mostra uma ação (ex.: Desfazer). */
+export function toast(msg, botao = null) {
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
@@ -37,9 +47,16 @@ export function toast(msg) {
     document.body.appendChild(el);
   }
   el.textContent = msg;
+  if (botao) {
+    const b = document.createElement('button');
+    b.textContent = botao.txt;
+    b.addEventListener('click', () => { el.classList.remove('is-on'); botao.fn(); });
+    el.appendChild(b);
+  }
+  el.classList.toggle('com-botao', !!botao);
   el.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-on'), 3600);
+  toastTimer = setTimeout(() => el.classList.remove('is-on'), botao ? 6000 : 3600);
 }
 
 export const pad2 = (n) => String(n).padStart(2, '0');

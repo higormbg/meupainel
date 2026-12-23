@@ -3,10 +3,11 @@
 // assinada, mesmo esquema dos outros apps). A última resposta fica no aparelho (só com sessão
 // válida) para abrir rápido; quem decide acesso é sempre a API.
 
-import { CONFIG } from './config.js?v=0.1.2';
+import { CONFIG } from './config.js?v=0.2.0';
 
 const SESSION_KEY = 'mp_session';
 const CACHE_KEY = 'mp_cache';
+const CONF_KEY = 'mp_conferido'; // quando os dados vieram da planilha pela última vez
 const DEMO = CONFIG.MODE === 'demo';
 let demoLogado = false;
 let dados = null;
@@ -31,7 +32,7 @@ function sessaoExpMs() {
   try { return Number(JSON.parse(atob(tok.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp) * 1000 || 0; } catch { return 0; }
 }
 const sessaoValida = () => sessaoExpMs() > Date.now();
-function limparLocal() { gravar(SESSION_KEY, null); gravar(CACHE_KEY, null); dados = null; }
+function limparLocal() { gravar(SESSION_KEY, null); gravar(CACHE_KEY, null); gravar(CONF_KEY, null); dados = null; }
 if (!DEMO && ler(SESSION_KEY) && !sessaoValida()) limparLocal();
 else if (!DEMO && sessaoValida()) espelharSessao(ler(SESSION_KEY));
 
@@ -73,7 +74,7 @@ export function aparelho(ua = navigator.userAgent) {
 
 let demo = null;
 async function demoDados() {
-  if (!demo) { const m = await import('./demo.js?v=0.1.2'); demo = m.criarDemo(); }
+  if (!demo) { const m = await import('./demo.js?v=0.2.0'); demo = m.criarDemo(); }
   return demo;
 }
 
@@ -110,16 +111,20 @@ export const api = {
     }
     dados = await request('painel.dados');
     gravar(CACHE_KEY, JSON.stringify(dados));
+    gravar(CONF_KEY, new Date().toISOString());
     return dados;
   },
   atualizarEmSegundoPlano() {
     request('painel.dados').then((d) => {
       if (!sessaoValida()) return; // saiu enquanto carregava: não guarda nada no aparelho
       const mudou = JSON.stringify(d) !== JSON.stringify(dados);
-      dados = d; gravar(CACHE_KEY, JSON.stringify(d));
+      dados = d; gravar(CACHE_KEY, JSON.stringify(d)); gravar(CONF_KEY, new Date().toISOString());
       if (mudou) emitir('data');
     }).catch(() => emitir('offline'));
   },
+
+  /** Data e hora (ISO) da última leitura da planilha, ou '' se ainda não houve. */
+  conferidoEm() { return DEMO ? new Date().toISOString() : ler(CONF_KEY) || ''; },
 
   async salvar(item) {
     if (DEMO) return (await demoDados()).salvar(item);

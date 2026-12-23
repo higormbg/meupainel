@@ -1,12 +1,12 @@
 // Service worker: guarda só o "casco" do app (HTML, CSS, JS, ícones). Nunca guarda respostas da API.
 
 // Mantenha igual a CONFIG.VERSION (js/config.js). Mudar este valor publica uma versão nova.
-const VERSION = 'mp-0.1.2';
+const VERSION = 'mp-0.2.0';
 // Sessão do aparelho (o app grava aqui) para buscar o texto do aviso quando chega um push.
 const SESSAO = 'mp-sessao';
 const SHELL = [
-  './', './index.html', './manifest.webmanifest', './css/app.css', './fonts/inter.woff2',
-  './js/app.js', './js/telas.js', './js/api.js', './js/ui.js', './js/config.js', './js/demo.js',
+  './', './index.html', './manifest.webmanifest', './css/app.css', './fonts/figtree.woff2',
+  './js/app.js', './js/telas.js', './js/api.js', './js/ui.js', './js/config.js', './js/demo.js', './js/grafico.js', './js/toque.js',
   './assets/icons/icon-192.png', './assets/icons/apple-touch-icon.png',
 ];
 

@@ -1,9 +1,13 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.1.2';
-import { api } from './api.js?v=0.1.2';
-import { esc, icon, toast, dataCurta, somaMeses } from './ui.js?v=0.1.2';
-import { telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush } from './telas.js?v=0.1.2';
+import { CONFIG } from './config.js?v=0.2.0';
+import { api } from './api.js?v=0.2.0';
+import { esc, icon, toast, dataCurta, dataLonga, hojeIso, somaMeses } from './ui.js?v=0.2.0';
+import {
+  telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush,
+  versaoPublicada, abrirLinha, zerarTela, girarRelogio, soltarRelogio, relogioHoje, passoRelogio,
+} from './telas.js?v=0.2.0';
+import { iniciarToque, ocupado } from './toque.js?v=0.2.0';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
@@ -14,14 +18,16 @@ if (window.top !== window.self) {
 const $view = document.getElementById('view');
 const $top = document.getElementById('topbar');
 const $tabs = document.getElementById('tabbar');
+const $folha = document.getElementById('folha');
+const $fundo = document.getElementById('fundo');
 
 const ABAS = [
   { rota: 'painel', txt: 'Painel', ico: 'home' },
   { rota: 'vencimentos', txt: 'Vencimentos', ico: 'calendar' },
   { rota: 'mais', txt: 'Mais', ico: 'more' },
 ];
-const TITULOS = { painel: 'Painel', vencimentos: 'Vencimentos', mais: 'Mais', novo: 'Novo vencimento', editar: 'Vencimento' };
-const SUB = ['novo', 'editar'];
+const TITULOS = { painel: 'Meu Painel', vencimentos: 'Vencimentos', mais: 'Mais', novo: 'Novo vencimento', editar: 'Editar vencimento' };
+const SUB = ['novo', 'editar']; // abrem na folha, por cima da tela em uso
 
 function rota() {
   const partes = (location.hash.replace(/^#\/?/, '') || 'painel').split('/').map(decodeURIComponent);
@@ -29,13 +35,42 @@ function rota() {
 }
 
 function barras(nome) {
-  const sub = SUB.includes(nome);
-  $top.classList.toggle('topbar-sub', sub);
-  $top.innerHTML = sub
-    ? `<a class="voltar" href="#/vencimentos" data-action="voltar">${icon('back')}<span>Voltar</span></a><h1 class="titulo">${esc(TITULOS[nome])}</h1><span class="lado"></span>`
-    : `<h1 class="titulo">${esc(TITULOS[nome])}</h1>
-      ${nome !== 'mais' ? `<a class="btn-redondo" href="#/novo" aria-label="Novo vencimento">${icon('plus')}</a>` : ''}`;
-  $tabs.innerHTML = ABAS.map((a) => `<a href="#/${a.rota}" class="aba ${a.rota === nome ? 'is-on' : ''}" ${a.rota === nome ? 'aria-current="page"' : ''}>${icon(a.ico)}<span>${a.txt}</span></a>`).join('');
+  const data = nome === 'painel' ? `<p class="data-hoje">${esc(dataLonga(hojeIso()).replace(/^./, (c) => c.toUpperCase()))}${api.mode === 'demo' ? ' <span class="demo-tag">demonstração</span>' : ''}</p>` : '';
+  $top.innerHTML = `<div class="topo-txt">${data}<h1 class="titulo">${esc(TITULOS[nome])}</h1></div>
+      ${nome !== 'mais' ? `<a class="btn-mais" href="#/novo" aria-label="Novo vencimento">${icon('plus')}</a>` : ''}`;
+  if (!$tabs.firstElementChild) {
+    $tabs.innerHTML = `<div class="abas"><i class="guia" aria-hidden="true"></i>${ABAS.map((a) => `<a href="#/${a.rota}" class="aba" data-rota="${a.rota}">${icon(a.ico)}<span>${a.txt}</span></a>`).join('')}</div>`;
+  }
+  $tabs.querySelector('.guia').style.setProperty('--i', ABAS.findIndex((a) => a.rota === nome));
+  $tabs.querySelectorAll('.aba').forEach((a) => {
+    const on = a.dataset.rota === nome;
+    a.classList.toggle('is-on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+// ---------- Folha (cadastro) ----------
+
+let folhaDeDentro = false; // aberta a partir de uma tela do app: "voltar" é voltar no histórico
+const naFolha = () => $folha.classList.contains('is-on');
+async function abrirFolha(nome, arg, arg2) {
+  const t = await telaForm(nome === 'novo' ? '' : arg, nome === 'novo' ? '' : arg2);
+  if (rota().nome !== nome) return;
+  $folha.innerHTML = `<h2 id="folha-titulo" tabindex="-1">${esc(TITULOS[nome])}</h2>${t.html}`;
+  $folha.scrollTop = 0;
+  document.getElementById('toast')?.classList.remove('is-on');
+  [$folha, $fundo].forEach((x) => x.classList.add('is-on'));
+  [$view, $top, $tabs].forEach((x) => { x.inert = true; });
+  document.getElementById('folha-titulo').focus({ preventScroll: true });
+}
+function recolherFolha() {
+  if (!naFolha()) return;
+  if ($folha.contains(document.activeElement)) document.activeElement.blur();
+  [$folha, $fundo].forEach((x) => x.classList.remove('is-on'));
+  [$view, $top, $tabs].forEach((x) => { x.inert = false; });
+}
+function fecharFolha() {
+  if (folhaDeDentro) { folhaDeDentro = false; history.back(); } else location.replace(`#/${$view.dataset.rota || 'painel'}`);
 }
 
 let renderId = 0;
@@ -44,29 +79,29 @@ async function render() {
   document.body.classList.remove('is-login');
   const { nome, arg, arg2 } = rota();
   const meu = ++renderId;
-  barras(nome);
-  if ($view.dataset.rota !== nome) $view.innerHTML = '<div class="carregando" role="status"><span class="spinner"></span></div>';
+  const temTela = ABAS.some((a) => a.rota === $view.dataset.rota);
+  if (SUB.includes(nome) && temTela) { await abrirFolha(nome, arg, arg2).catch((e) => toast(e.message)); return; }
+  const base = SUB.includes(nome) ? 'painel' : nome;
+  if (!SUB.includes(nome)) recolherFolha();
+  barras(base);
+  if ($view.dataset.rota !== base) { zerarTela(); $view.innerHTML = '<div class="carregando" role="status"><span class="spinner"></span></div>'; }
   try {
-    let t;
-    if (nome === 'vencimentos') t = await telaVencimentos();
-    else if (nome === 'novo') t = await telaForm('', '');
-    else if (nome === 'editar') t = await telaForm(arg, arg2);
-    else if (nome === 'mais') t = await telaMais();
-    else t = await telaPainel();
+    const t = await (base === 'vencimentos' ? telaVencimentos() : base === 'mais' ? telaMais() : telaPainel());
     if (meu !== renderId) return;
-    $view.dataset.rota = nome;
-    const volta = $top.querySelector('.voltar');
-    if (volta && t.volta) volta.setAttribute('href', t.volta);
+    $view.dataset.rota = base;
     $view.innerHTML = t.html;
     if (t.depois) t.depois($view);
+    if (SUB.includes(nome)) await abrirFolha(nome, arg, arg2);
   } catch (e) {
     if (meu !== renderId) return;
     if (!api.isAuthenticated()) { telaLogin(); return; }
+    $view.dataset.rota = '';
     $view.innerHTML = `<div class="vazio">${icon('alert', 'ico ico-xl')}<h1>Não deu para carregar</h1><p class="muted">${esc(e.message || 'Erro')}</p><button class="btn" data-action="recarregar">${icon('refresh')} Tentar de novo</button></div>`;
   }
 }
 
 function telaLogin() {
+  recolherFolha();
   document.body.classList.add('is-login');
   $top.innerHTML = ''; $tabs.innerHTML = '';
   $view.dataset.rota = 'login';
@@ -122,37 +157,74 @@ async function salvarForm(form) {
   try {
     await api.salvar(item);
     toast(item.vence ? 'Salvo.' : 'Salvo sem data: ele fica em "Sem data" até você pôr uma.');
-    location.hash = '#/vencimentos';
+    fecharFolha();
   } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = 'Salvar'; }
 }
 
+const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** "Já fiz": guarda na planilha, recolhe a linha e oferece desfazer. */
+async function marcarFeito(li) {
+  if (li.dataset.ocupado) return;
+  li.dataset.ocupado = '1';
+  const { id, aba, vence } = li.dataset, repete = Number(li.dataset.repete) || 0;
+  const frente = li.querySelector('.frente'), btn = li.querySelector('[data-action=feito]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Salvando…'; }
+  try {
+    const r = await api.feito(id, aba, vence, true);
+    if (!semMovimento()) { li.classList.add('sumindo'); await new Promise((ok) => { setTimeout(ok, 330); }); }
+    zerarTela();
+    if (r && r.semMudanca) toast('Já estava marcado.');
+    else toast(repete ? `Feito. Próximo em ${dataCurta(somaMeses(vence, repete), '')}.` : 'Feito.', { txt: 'Desfazer', fn: () => desfazer(id, aba, vence) });
+    if (!SUB.includes(rota().nome)) render();
+  } catch (e) {
+    toast(e.message);
+    delete li.dataset.ocupado;
+    frente.style.transform = '';
+    li.classList.remove('pronto');
+    if (btn) { btn.disabled = false; btn.textContent = 'Já fiz'; }
+  }
+}
+async function desfazer(id, aba, vence) {
+  try { await api.feito(id, aba, vence, false); toast('Desfeito.'); if (!SUB.includes(rota().nome)) render(); } catch (e) { toast(e.message); }
+}
+
 const ACOES = {
+  abrir: (el) => abrirLinha(el.closest('.li')),
+  'relogio-hoje': () => relogioHoje(),
   'entrar-demo': async () => { await api.loginDemo(); render(); },
   recarregar: async () => { await api.dados({ forcar: true }).catch(() => {}); render(); },
-  voltar: (el, ev) => { if (history.length > 1) { ev.preventDefault(); history.back(); } },
-  feito: async (el) => {
-    el.disabled = true; el.textContent = '…';
-    const { id, aba, vence } = el.dataset;
-    const repete = Number(el.dataset.repete) || 0;
-    try {
-      const r = await api.feito(id, aba, vence, true);
-      toast(r && r.semMudanca ? 'Já estava marcado.' : repete ? `Feito. Próximo em ${dataCurta(somaMeses(vence, repete), '')}.` : 'Feito.');
-      render();
-    } catch (e) { toast(e.message); el.disabled = false; el.textContent = 'Já fiz'; }
-  },
+  voltar: () => fecharFolha(),
+  feito: (el) => marcarFeito(el.closest('.li')),
   desfazer: async (el) => {
     el.disabled = true;
-    try { await api.feito(el.dataset.id, el.dataset.aba, el.dataset.vence, false); toast('Desfeito.'); render(); } catch (e) { toast(e.message); el.disabled = false; }
+    try { await api.feito(el.dataset.id, el.dataset.aba, el.dataset.vence, false); toast('Desfeito.'); fecharFolha(); } catch (e) { toast(e.message); el.disabled = false; }
   },
-  excluir: () => { const c = $view.querySelector('#confirmar'); c.hidden = false; c.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
-  'excluir-nao': () => { $view.querySelector('#confirmar').hidden = true; },
+  excluir: () => { const c = document.getElementById('confirmar'); c.hidden = false; c.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
+  'excluir-nao': () => { document.getElementById('confirmar').hidden = true; },
   'excluir-sim': async (el) => {
     el.disabled = true;
-    try { await api.excluir(el.dataset.id, el.dataset.aba); toast('Excluído.'); location.hash = '#/vencimentos'; } catch (e) { el.disabled = false; toast(e.message); }
+    try { await api.excluir(el.dataset.id, el.dataset.aba); toast('Excluído.'); fecharFolha(); } catch (e) { el.disabled = false; toast(e.message); }
   },
   'push-ligar': async () => { try { await ligarPush(); toast('Avisos ligados.'); render(); } catch (e) { toast(e.message || 'Não deu para ligar os avisos.'); } },
   'push-desligar': async () => { await desligarPush(); toast('Avisos desligados.'); render(); },
   'push-teste': async () => { try { const r = await api.push('teste'); toast(r.enviados ? 'Teste enviado.' : 'Nenhum aparelho recebeu.'); } catch (e) { toast(e.message); } },
+  versao: async (el) => {
+    el.disabled = true;
+    const v = await versaoPublicada();
+    el.disabled = false;
+    if (!v) { toast('Não deu para checar. Confira a conexão.'); return; }
+    if (v === CONFIG.VERSION) { toast('Você já está na versão mais nova.'); return; }
+    // O service worker novo assume e recarrega o app; se não houver um, recarrega direto.
+    toast(`Baixando a versão ${v}…`);
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.update().catch(() => {});
+    setTimeout(() => location.reload(), 6000);
+  },
+  atualizar: async (el) => {
+    el.disabled = true; el.textContent = 'Atualizando…';
+    try { await api.dados({ forcar: true }); toast('Dados atualizados.'); render(); } catch (e) { toast(e.message); el.disabled = false; el.textContent = 'Atualizar dados'; }
+  },
   // Sair também desliga os avisos deste aparelho.
   sair: async () => { if (api.mode === 'live') await desligarPush().catch(() => {}); await api.logout(); location.hash = '#/painel'; render(); },
 };
@@ -163,14 +235,36 @@ document.addEventListener('click', (ev) => {
   const fn = ACOES[el.dataset.action];
   if (fn) fn(el, ev);
 });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && naFolha()) { fecharFolha(); return; }
+  if (ev.target.id !== 'anel') return;
+  const passo = /^Arrow(Right|Up)$/.test(ev.key) ? 1 : /^Arrow(Left|Down)$/.test(ev.key) ? -1 : 0;
+  if (passo) { ev.preventDefault(); passoRelogio(passo); }
+});
+iniciarToque({ girar: girarRelogio, soltar: soltarRelogio, feito: marcarFeito });
 document.addEventListener('submit', (ev) => {
   if (ev.target.id === 'form-venc') { ev.preventDefault(); salvarForm(ev.target); }
 });
 
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+let rotaAntes = rota().nome;
+window.addEventListener('hashchange', () => {
+  const antes = rotaAntes;
+  rotaAntes = rota().nome;
+  // A folha abre e fecha sem mexer na rolagem da tela de baixo.
+  const comFolha = SUB.includes(antes) || SUB.includes(rotaAntes);
+  if (SUB.includes(rotaAntes)) folhaDeDentro = !SUB.includes(antes);
+  render();
+  if (!comFolha) window.scrollTo(0, 0);
+});
 // Voltou para o app: busca os dados de novo (a tela só muda se algo mudou).
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && api.mode === 'live' && api.isAuthenticated()) api.atualizarEmSegundoPlano(); });
-api.onChange((t) => { if ((t === 'data' && !SUB.includes(rota().nome)) || t === 'auth') render(); });
+// Chegaram dados novos: redesenha, mas espera se a pessoa está girando o anel ou arrastando um item.
+function atualizarTela() {
+  if (SUB.includes(rota().nome)) return;
+  if (ocupado() || $view.querySelector('[data-ocupado]')) { setTimeout(atualizarTela, 400); return; }
+  render();
+}
+api.onChange((t) => { if (t === 'data') atualizarTela(); else if (t === 'auth') render(); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // Versão nova publicada: o service worker novo assume e o app recarrega sozinho, a não ser

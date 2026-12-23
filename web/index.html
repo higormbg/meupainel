@@ -9,8 +9,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Meu Painel</title>
   <meta name="description" content="Vencimentos e o que precisa da sua atenção na semana, num lugar só.">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f7">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#06080d">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eeeff1">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,13 +18,15 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/app.css?v=0.1.2">
-  <link rel="modulepreload" href="js/app.js?v=0.1.2">
-  <link rel="modulepreload" href="js/telas.js?v=0.1.2">
-  <link rel="modulepreload" href="js/api.js?v=0.1.2">
-  <link rel="modulepreload" href="js/ui.js?v=0.1.2">
-  <link rel="modulepreload" href="js/config.js?v=0.1.2">
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css?v=0.2.0">
+  <link rel="modulepreload" href="js/app.js?v=0.2.0">
+  <link rel="modulepreload" href="js/telas.js?v=0.2.0">
+  <link rel="modulepreload" href="js/api.js?v=0.2.0">
+  <link rel="modulepreload" href="js/grafico.js?v=0.2.0">
+  <link rel="modulepreload" href="js/toque.js?v=0.2.0">
+  <link rel="modulepreload" href="js/ui.js?v=0.2.0">
+  <link rel="modulepreload" href="js/config.js?v=0.2.0">
   <link rel="preconnect" href="https://script.google.com" crossorigin>
 </head>
 <body>
@@ -34,6 +36,8 @@
     <div class="carregando" role="status"><span class="spinner"></span><span class="muted">Abrindo Meu Painel…</span></div>
   </main>
   <nav id="tabbar" class="tabbar" aria-label="Navegação principal"></nav>
-  <script type="module" src="js/app.js?v=0.1.2"></script>
+  <div id="fundo" class="fundo" data-action="voltar"></div>
+  <section id="folha" class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo"></section>
+  <script type="module" src="js/app.js?v=0.2.0"></script>
 </body>
 </html>
