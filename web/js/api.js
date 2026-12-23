@@ -3,7 +3,7 @@
 // assinada, mesmo esquema dos outros apps). A última resposta fica no aparelho (só com sessão
 // válida) para abrir rápido; quem decide acesso é sempre a API.
 
-import { CONFIG } from './config.js?v=0.1.1';
+import { CONFIG } from './config.js?v=0.1.2';
 
 const SESSION_KEY = 'mp_session';
 const CACHE_KEY = 'mp_cache';
@@ -73,7 +73,7 @@ export function aparelho(ua = navigator.userAgent) {
 
 let demo = null;
 async function demoDados() {
-  if (!demo) { const m = await import('./demo.js?v=0.1.1'); demo = m.criarDemo(); }
+  if (!demo) { const m = await import('./demo.js?v=0.1.2'); demo = m.criarDemo(); }
   return demo;
 }
 
@@ -114,6 +114,7 @@ export const api = {
   },
   atualizarEmSegundoPlano() {
     request('painel.dados').then((d) => {
+      if (!sessaoValida()) return; // saiu enquanto carregava: não guarda nada no aparelho
       const mudou = JSON.stringify(d) !== JSON.stringify(dados);
       dados = d; gravar(CACHE_KEY, JSON.stringify(d));
       if (mudou) emitir('data');

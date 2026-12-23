@@ -110,3 +110,22 @@ test('aviso das 8h: um push por pessoa só com novidade, e nada no dia seguinte'
   assert.equal(env.enviados.length, 1, 'mesma situação: nenhum push novo');
   assert.equal(JSON.parse(env.store.ROTINA_aviso).m, 'nada novo');
 });
+
+test('segurança: ações herdadas do objeto, configuração incompleta e aparelho de outra pessoa', () => {
+  const env = montar();
+  ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty'].forEach((a) => assert.equal(env.chamar(a, { x: 1 }).error, 'NOT_FOUND', a));
+  ['painel.dados', 'venc.salvar', 'venc.excluir', 'venc.feito', 'push.chave', 'push.assinar', 'push.cancelar', 'push.teste', 'avisos.ultimos', 'auth.logout']
+    .forEach((a) => assert.equal(env.chamar(a).error, 'UNAUTHENTICATED', `${a} sem sessão`));
+  const s = entrar(env, 'th'), z = entrar(env, 'ta');
+  assert.equal(env.chamar('painel.dados', {}, `${z.split('.')[0]}.${s.split('.')[1]}`).error, 'UNAUTHENTICATED', 'corpo de um com assinatura de outro');
+  env.chamar('push.assinar', { endpoint: 'https://web.push.apple.com/abc' }, s);
+  env.chamar('push.cancelar', { endpoint: 'https://web.push.apple.com/abc' }, z);
+  assert.equal(env.chamar('painel.dados', {}, s).result.aparelhos, 1, 'não desliga o aparelho do outro');
+  env.store.SESSION_VERSION = '2'; env.ctx.PROPS_ = null;
+  assert.equal(env.chamar('painel.dados', {}, s).error, 'UNAUTHENTICATED', 'sessão revogada');
+  // Sem rodar configurar: erro claro e nada de "Login" na auditoria.
+  const nova = montar(); delete nova.store.SESSION_SECRET;
+  assert.equal(nova.chamar('auth.login', { idToken: 'th' }).error, 'MISCONFIGURED');
+  const aud = nova.ctx.planilha_().getSheetByName('Auditoria');
+  assert.ok(!aud || !aud.v.some((l) => l[2] === 'auth.login'));
+});

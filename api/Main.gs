@@ -18,8 +18,9 @@ function handlers_() {
         if (e && e.code === 'FORBIDDEN') alertDeniedLogin_({ email: e.email, nome: e.nome, aparelho: params.aparelho });
         throw e;
       }
+      var sessao = issueSession_(email); // antes da auditoria: só registra login que deu certo
       audit_(email, 'auth.login', 'Login');
-      return { session: issueSession_(email), user: email };
+      return { session: sessao, user: email };
     },
     'auth.logout': function (params, email) {
       audit_(email, 'auth.logout', 'Logout');
@@ -45,10 +46,12 @@ function doPost(e) {
     if (!body || typeof body !== 'object') throw apiError_('BAD_REQUEST', 'Requisição inválida.');
     var action = String(body.action || '');
     var params = body.params && typeof body.params === 'object' ? body.params : {};
-    var handler = handlers_()[action];
+    // Só nomes da lista: "constructor" e outros herdados do objeto não contam como ação.
+    var lista = handlers_();
+    var handler = temChave_(lista, action) ? lista[action] : null;
     if (!handler) throw apiError_('NOT_FOUND', 'Ação desconhecida.');
     var email = null, session = null;
-    if (PUBLIC_ACTIONS[action]) {
+    if (temChave_(PUBLIC_ACTIONS, action)) {
       rateLimit_('anon', 30);
     } else {
       try {
@@ -75,6 +78,8 @@ function doPost(e) {
 function doGet() {
   return json_({ ok: false, error: 'METHOD_NOT_ALLOWED', message: 'Use POST.' });
 }
+
+function temChave_(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);

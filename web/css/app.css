@@ -177,3 +177,5 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); fon
 .dica-lista { margin: 0 var(--s1) var(--s2); }
 a.mais-linha:active { background: var(--surface-2); }
 .data-hoje .demo-tag { margin-left: var(--s2); vertical-align: 1px; }
+/* Botão do Google no tema escuro: sem o quadro branco em volta. */
+#gsi { color-scheme: light; }

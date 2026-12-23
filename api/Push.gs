@@ -163,7 +163,8 @@ function handlePushAssinar_(params, email) {
 
 function handlePushCancelar_(params, email) {
   var endpoint = str_(params.endpoint).trim();
-  gravarAssinaturas_(lerAssinaturas_().filter(function (s) { return s.endpoint !== endpoint; }));
+  // Cada um só desliga o próprio aparelho.
+  gravarAssinaturas_(lerAssinaturas_().filter(function (s) { return s.endpoint !== endpoint || s.email !== email; }));
   audit_(email, 'push.cancelar', 'Avisos no celular desligados');
   return { ok: true };
 }

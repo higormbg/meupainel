@@ -1,9 +1,9 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.1.1';
-import { api } from './api.js?v=0.1.1';
-import { esc, icon, toast, dataCurta, somaMeses } from './ui.js?v=0.1.1';
-import { telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush } from './telas.js?v=0.1.1';
+import { CONFIG } from './config.js?v=0.1.2';
+import { api } from './api.js?v=0.1.2';
+import { esc, icon, toast, dataCurta, somaMeses } from './ui.js?v=0.1.2';
+import { telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush } from './telas.js?v=0.1.2';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
@@ -81,6 +81,13 @@ function telaLogin() {
   if (CONFIG.MODE === 'live') iniciarGoogle();
 }
 
+function erroLogin(e) {
+  if (e.code === 'FORBIDDEN') return 'Este e-mail não tem acesso.';
+  if (e.code === 'MISCONFIGURED') return 'Falta rodar a função configurar no Apps Script.';
+  if (e.code === 'RATE_LIMITED') return 'Muitas tentativas. Espere um minuto.';
+  return `Não foi possível entrar. ${e.message || ''} (${e.code || 'erro'})`;
+}
+
 function iniciarGoogle() {
   const s = document.createElement('script');
   s.src = 'https://accounts.google.com/gsi/client';
@@ -90,7 +97,7 @@ function iniciarGoogle() {
       client_id: CONFIG.GOOGLE_CLIENT_ID, ux_mode: 'popup',
       callback: async ({ credential }) => {
         $view.innerHTML = '<div class="carregando" role="status"><span class="spinner"></span>Entrando…</div>';
-        try { await api.loginWithGoogle(credential); render(); } catch (e) { telaLogin(); toast(e.code === 'FORBIDDEN' ? 'Este e-mail não tem acesso.' : 'Não foi possível entrar.'); }
+        try { await api.loginWithGoogle(credential); render(); } catch (e) { telaLogin(); toast(erroLogin(e)); }
       },
     });
     window.google.accounts.id.renderButton(document.getElementById('gsi'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'pt-BR' });
