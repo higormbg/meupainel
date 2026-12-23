@@ -83,6 +83,7 @@ test('faturas e voos da semana', () => {
     { id: '4', data: '2027-01-13', partida: '10:00', voo: 'XX 4', quem: '' },
   ], hoje, 'Zoé');
   assert.deepEqual(voos.map((v) => v.id), ['1', '4']);
+  assert.deepEqual(R.voosDaSemana_([{ id: '1', data: '2027-01-12', partida: '08:00', quem: 'Beto, Zoé' }], hoje, 'Zoe').map((v) => v.id), ['1'], 'com ou sem acento');
 });
 
 test('validação do que vem do app', () => {

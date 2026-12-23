@@ -146,13 +146,16 @@ function faturasDaSemana_(faturas, hoje) {
   }).sort(function (a, b) { return a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : a.cartao.localeCompare(b.cartao); });
 }
 
+/** Minúsculas e sem acento: o nome pode estar escrito diferente no Meus Voos. */
+function semAcento_(v) { return str_(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
 /** Voos (aba Voos do Meus Voos) dos próximos 7 dias em que a pessoa está ("quem" vazio = todos). */
 function voosDaSemana_(voos, hoje, nome) {
   var fim = somaDiasIso_(hoje, JANELA_SEMANA);
-  var alvo = str_(nome).toLowerCase();
+  var alvo = semAcento_(nome);
   return voos.filter(function (v) {
     if (!v.data || v.data < hoje || v.data > fim) return false;
-    var quem = str_(v.quem).toLowerCase();
+    var quem = semAcento_(v.quem);
     return !quem || !alvo || quem.split(',').map(function (q) { return q.trim(); }).indexOf(alvo) >= 0;
   }).map(function (v) {
     return { id: v.id, voo: v.voo, data: v.data, partida: v.partida, origem: v.origem, destino: v.destino, status: v.status, dias: diasEntre_(hoje, v.data) };
