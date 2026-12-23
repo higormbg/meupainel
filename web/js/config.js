@@ -5,20 +5,20 @@
 export const CONFIG = Object.freeze({
   APP_NAME: 'Meu Painel',
   // A cada publicação: suba VERSION aqui e em sw.js.
-  VERSION: '0.1.0',
-  RELEASE_DATE: '2026-12-21',
+  VERSION: '0.1.1',
+  RELEASE_DATE: '2026-12-23',
   // Data e hora da publicação (horário de Brasília). O deploy preenche sozinho.
   BUILD: '',
 
   // 'demo' usa vencimentos fictícios (js/demo.js), sem login.
   // 'live' usa a API do Apps Script e exige API_URL.
-  MODE: 'demo',
+  MODE: 'live',
 
   // Mesmo Client ID do Minhas Despesas e do Meus Voos: a origem (higormbg.github.io) é a mesma.
   GOOGLE_CLIENT_ID: '408089292111-hr51798btbhq1uh8p3h8s43smfoe5jnt.apps.googleusercontent.com',
 
   // URL /exec da implantação do Apps Script deste projeto. Preencher na instalação.
-  API_URL: '',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwITMQmKVbRn2vEuWhMydLa53HcTthe4xUF-VfYv1IDoXtH-H6A6r9w06AvqJLVPPN01g/exec',
 
   // Os outros apps (o painel leva até eles para o que é marcado lá).
   LINKS: {

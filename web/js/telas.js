@@ -1,11 +1,11 @@
 // Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro) e Mais.
 // Cada tela devolve { html, depois? }. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.1.0';
-import { api } from './api.js?v=0.1.0';
+import { CONFIG } from './config.js?v=0.1.1';
+import { api } from './api.js?v=0.1.1';
 import {
   esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt,
-} from './ui.js?v=0.1.0';
+} from './ui.js?v=0.1.1';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';

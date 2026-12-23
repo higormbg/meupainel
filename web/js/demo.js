@@ -1,7 +1,7 @@
 // Demonstração: vencimentos fictícios, com datas relativas a hoje. Nada aqui é dado real.
 // Segue as mesmas regras da API (api/Regras.gs) de forma simplificada.
 
-import { hojeIso, somaDias, somaMeses, diasEntre } from './ui.js?v=0.1.0';
+import { hojeIso, somaDias, somaMeses, diasEntre } from './ui.js?v=0.1.1';
 
 function situacao(it, hoje) {
   if (!it.vence) return { estado: 'semdata', dias: null };

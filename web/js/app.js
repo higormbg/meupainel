@@ -1,9 +1,9 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.1.0';
-import { api } from './api.js?v=0.1.0';
-import { esc, icon, toast, dataCurta, somaMeses } from './ui.js?v=0.1.0';
-import { telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush } from './telas.js?v=0.1.0';
+import { CONFIG } from './config.js?v=0.1.1';
+import { api } from './api.js?v=0.1.1';
+import { esc, icon, toast, dataCurta, somaMeses } from './ui.js?v=0.1.1';
+import { telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush } from './telas.js?v=0.1.1';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
