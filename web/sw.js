@@ -1,7 +1,7 @@
 // Service worker: guarda só o "casco" do app (HTML, CSS, JS, ícones). Nunca guarda respostas da API.
 
 // Mantenha igual a CONFIG.VERSION (js/config.js). Mudar este valor publica uma versão nova.
-const VERSION = 'mp-0.2.2';
+const VERSION = 'mp-0.3.0';
 // Sessão do aparelho (o app grava aqui) para buscar o texto do aviso quando chega um push.
 const SESSAO = 'mp-sessao';
 const SHELL = [

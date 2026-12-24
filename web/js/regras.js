@@ -1,7 +1,7 @@
 // Regras dos vencimentos no aparelho, iguais às da API (api/Regras.gs e api/Vencimentos.gs).
 // Servem para mostrar a mudança na hora, enquanto a planilha é gravada, e para a demonstração.
 
-import { diasEntre, somaMeses } from './ui.js?v=0.2.2';
+import { diasEntre, somaMeses } from './ui.js?v=0.3.0';
 
 const PESO = { vencido: 0, prazo: 1, depois: 2, feito: 3, semdata: 4 };
 

@@ -51,7 +51,7 @@ function handleDados_(params, email) {
   var voos = voosDaSemana_(lerVoosExternos_(fontes), hoje, minha);
   return {
     hoje: hoje, nome: minha, abas: [minha, ABA_COMUM], itens: itens, faturas: faturas, voos: voos, fontes: fontes,
-    aviso: lerRotina_('aviso'), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
+    aviso: lerRotina_('aviso'), agenda: lerRotina_('agenda'), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
   };
 }
 
@@ -79,7 +79,7 @@ function handleSalvar_(params, email) {
   var e = validarEntrada_(params.item, permitidas);
   var origem = str_(params.item && params.item.abaOriginal) || e.aba;
   if (permitidas.indexOf(origem) < 0) throw apiError_('FORBIDDEN', 'Você não pode mexer nessa aba.');
-  return comLock_(function () {
+  var r = comLock_(function () {
     var feito = ['', '', ''];
     if (e.id) {
       var shVelha = aba_(origem, COLS_VENC);
@@ -101,6 +101,8 @@ function handleSalvar_(params, email) {
     audit_(email, 'venc.salvar', e.aba + ' · ' + e.item + (e.vence ? ' · ' + e.vence : ' · sem data'));
     return { id: e.id, aba: e.aba };
   });
+  comAgenda_([e.aba, origem]);
+  return r;
 }
 
 function handleExcluir_(params, email) {
@@ -108,7 +110,7 @@ function handleExcluir_(params, email) {
   var id = str_(params.id), aba = str_(params.aba);
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw apiError_('INVALID', 'Item inválido.');
   if (abasPermitidas_(email).indexOf(aba) < 0) throw apiError_('FORBIDDEN', 'Você não pode mexer nessa aba.');
-  return comLock_(function () {
+  var r = comLock_(function () {
     var sh = aba_(aba, COLS_VENC);
     var l = acharLinha_(sh, id);
     if (!l) return { ok: true, semMudanca: true };
@@ -117,6 +119,8 @@ function handleExcluir_(params, email) {
     audit_(email, 'venc.excluir', aba + ' · ' + nome);
     return { ok: true };
   });
+  comAgenda_([aba]);
+  return r;
 }
 
 /**
@@ -129,7 +133,7 @@ function handleFeito_(params, email) {
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || !isoDeTexto_(visto)) throw apiError_('INVALID', 'Item inválido.');
   if (abasPermitidas_(email).indexOf(aba) < 0) throw apiError_('FORBIDDEN', 'Você não pode mexer nessa aba.');
   var feito = params.feito !== false;
-  return comLock_(function () {
+  var r = comLock_(function () {
     var sh = aba_(aba, COLS_VENC);
     var l = acharLinha_(sh, id);
     if (!l) throw apiError_('NOT_FOUND', 'Vencimento não encontrado. Atualize a tela.');
@@ -152,4 +156,6 @@ function handleFeito_(params, email) {
     audit_(email, feito ? 'venc.feito' : 'venc.desfeito', aba + ' · ' + str_(r[1]) + ' · ' + detalhe);
     return { ok: true };
   });
+  comAgenda_([aba]);
+  return r;
 }

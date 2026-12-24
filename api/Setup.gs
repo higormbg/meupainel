@@ -8,7 +8,7 @@
  *   VOOS_ID          planilha do Meus Voos (lê a aba Voos; nunca grava)
  *   ALERT_EMAIL      para onde vão os alertas de segurança (padrão: o dono)
  *   SEGURANCA_ALERTAS=0 desliga os e-mails de segurança
- * Gravadas pelo script: SESSION_SECRET, SESSION_VERSION, DONO_EMAIL, PUSH_*, AVISADOS_*, AVISO_*, ROTINA_*.
+ * Gravadas pelo script: SESSION_SECRET, SESSION_VERSION, DONO_EMAIL, PUSH_*, AVISADOS_*, AVISO_*, ROTINA_*, AGENDA_*.
  */
 
 function configurar() {
@@ -32,15 +32,19 @@ function configurar() {
 
   // Gatilho do aviso diário, por volta das 8h. Recria sem duplicar.
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'avisarDiario') ScriptApp.deleteTrigger(t);
+    if (['avisarDiario', 'atualizarAgendas'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('avisarDiario').timeBased().atHour(8).nearMinute(0).everyDays(1).inTimezone(TZ).create();
+  // Agendas do Google, conferidas de hora em hora.
+  ScriptApp.newTrigger('atualizarAgendas').timeBased().everyHours(1).create();
+  var agenda;
+  try { agenda = ligarAgendas() ? 'ok' : 'erro: ' + (lerRotina_('agenda') || {}).m; } catch (e) { agenda = 'erro: ' + e.message; }
 
   var fontes = {};
   lerLembretesDespesas_(fontes);
   lerVoosExternos_(fontes);
   Logger.log('Pronto. Acesso: ' + allowedEmails_().join(', ') + '. Minhas Despesas: ' + (fontes.despesas || '?')
-    + '. Meus Voos: ' + (fontes.voos || '?') + '.');
+    + '. Meus Voos: ' + (fontes.voos || '?') + '. Agendas: ' + agenda + '.');
 }
 
 /** Teste: mostra no registro o que o painel do dono veria hoje. */

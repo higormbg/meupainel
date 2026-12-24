@@ -23,7 +23,7 @@ Pegue também o ID da planilha do **Minhas Despesas** e da **Meus Voos**, do mes
 | `DESPESAS_ID` | ID da planilha do Minhas Despesas |
 | `VOOS_ID` | ID da planilha do Meus Voos |
 
-5. No editor, escolha a função **`configurar`** e clique em **Executar**. Autorize (planilhas, enviar e-mail de alerta, serviços externos e gatilhos). O registro mostra quem tem acesso e se leu os outros dois apps.
+5. No editor, escolha a função **`configurar`** e clique em **Executar**. Autorize (planilhas, enviar e-mail de alerta, serviços externos, gatilhos e agendas). O registro mostra quem tem acesso, se leu os outros dois apps e se criou as agendas.
 6. Rode **`testarPainel`**: o registro mostra o que apareceria no seu painel hoje.
 7. **Implantar › Nova implantação › App da Web**: executar como **Eu**, acesso **Qualquer pessoa**. Copie a URL que termina em `/exec`.
 
@@ -35,6 +35,14 @@ Pegue também o ID da planilha do **Minhas Despesas** e da **Meus Voos**, do mes
 2. Abra <https://higormbg.github.io/meupainel/> no Safari, entre com o Google e use **Compartilhar › Adicionar à Tela de Início**.
 3. Abra pelo ícone e toque em **Mais › Ligar avisos**. No iPhone, o aviso só chega com o app aberto pela Tela de Início.
 
-## 4. Publicação automática da API (opcional)
+## 4. Agenda do Google
+
+`configurar` cria uma agenda por pessoa na conta do dono (a aba dela mais a Comum) e compartilha com a pessoa, só para leitura; ela recebe um e-mail do Google para adicionar. É só de ida: o painel escreve, a agenda mostra. O script só enxerga as agendas que ele mesmo criou.
+
+Para ver no iPhone: **Ajustes › Apps › Calendário › Contas**, ligue Calendários na conta Google. Se a agenda compartilhada não aparecer, marque-a em <https://calendar.google.com/calendar/syncselect>. Para desfazer, rode `desligarAgendas`.
+
+Atualizando uma instalação antiga: cole o código e o manifesto novos, rode `configurar` e autorize **antes** de publicar a nova versão em **Implantar › Gerenciar implantações**.
+
+## 5. Publicação automática da API (opcional)
 
 Igual ao Minhas Despesas e ao Meus Voos: com os segredos `CLASPRC_JSON` (conteúdo do `.clasprc.json`) e `APPS_SCRIPT_ID` (Configurações do projeto › ID do script) em **Settings › Secrets and variables › Actions**, cada mudança em `api/` publica uma versão nova na mesma URL `/exec`.

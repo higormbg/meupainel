@@ -1,12 +1,12 @@
 // Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.2.2';
-import { api } from './api.js?v=0.2.2';
+import { CONFIG } from './config.js?v=0.3.0';
+import { api } from './api.js?v=0.3.0';
 import {
   esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt, somaMeses,
-} from './ui.js?v=0.2.2';
-import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.2.2';
+} from './ui.js?v=0.3.0';
+import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.3.0';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -260,6 +260,7 @@ export async function telaMais() {
         <div class="mais-linha">${icon('calendar')}<span class="item-txt"><span class="item-nome">Vencimentos</span><span class="item-sub">Planilha Meu Painel: abas ${esc(d.abas.join(' e '))}</span></span><span class="estado-ok">ok</span></div>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.despesas)}" target="_blank" rel="noopener">${icon('wallet')}<span class="item-txt"><span class="item-nome">Minhas Despesas</span><span class="item-sub">Lembretes e faturas (só leitura)</span></span>${fonte(f.despesas === 'erro' || f.faturas === 'erro' ? 'erro' : f.despesas)}</a>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.voos)}" target="_blank" rel="noopener">${icon('plane')}<span class="item-txt"><span class="item-nome">Meus Voos</span><span class="item-sub">Voos dos próximos 7 dias (só leitura)</span></span>${fonte(f.voos)}</a>
+        ${d.agenda ? `<div class="mais-linha">${icon('calendar')}<span class="item-txt"><span class="item-nome">Agenda do Google</span><span class="item-sub">${d.agenda.ok ? 'Atualizada' : 'Tentou atualizar'} em ${esc(quandoHora(d.agenda.q))}. Para mudar algo, use o app.</span></span>${fonte(d.agenda.ok ? 'ok' : 'erro')}</div>` : ''}
       </div></section>
       <section class="sec sec-sobre"><div class="sec-cab"><h2>Sobre</h2></div><div class="lista sobre">
         <p class="muted">Dados protegidos: só usuários autorizados recebem informações da API.</p>

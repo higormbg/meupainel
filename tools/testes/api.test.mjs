@@ -129,3 +129,48 @@ test('segurança: ações herdadas do objeto, configuração incompleta e aparel
   const aud = nova.ctx.planilha_().getSheetByName('Auditoria');
   assert.ok(!aud || !aud.v.some((l) => l[2] === 'auth.login'));
 });
+
+test('agendas: uma por pessoa, cada uma com o seu e o Comum, sem duplicar', () => {
+  const env = montar();
+  const nomes = () => Object.values(env.agendas.cal).map((c) => [c.summary, c.acl.join()]);
+  env.ctx.configurar();
+  const esperado = [['Painel Beto', ''], ['Painel Zoé', 'reader:ela@exemplo.com']];
+  assert.deepEqual(nomes(), esperado);
+  const ev = (nome) => Object.values(Object.values(env.agendas.cal).find((c) => c.summary === nome).eventos).filter((e) => e.status !== 'cancelled');
+  assert.deepEqual(ev('Painel Beto').map((e) => [e.summary, e.start.date, e.end.date]), [['CNH (Beto)', '2027-01-25', '2027-01-26'], ['Reajuste do aluguel', '2027-03-01', '2027-03-02']], 'sem data não entra');
+  assert.deepEqual(ev('Painel Zoé').map((e) => e.summary), ['Passaporte (Zoé)', 'Reajuste do aluguel'], 'nada do Beto');
+  assert.ok(ev('Painel Beto').every((e) => /^[a-v0-9]{5,1024}$/.test(e.id) && !e.reminders.useDefault && !e.reminders.overrides.length));
+  const antes = env.agendas.log.length;
+  env.ctx.configurar();
+  assert.equal(env.agendas.log.length, antes, 'rodar de novo não grava nada');
+  assert.deepEqual(nomes(), esperado);
+
+  // Salvar, já fiz, excluir e recriar refletem na hora; trocar de aba muda de agenda.
+  const s = entrar(env, 'th');
+  const item = { id: 'h1', item: 'CNH (Beto)', tipo: 'Documento', aba: 'Beto', abaOriginal: 'Beto', vence: '2027-01-25', repete: 12, avisar: 30, obs: 'Levar foto' };
+  assert.ok(env.chamar('venc.salvar', { item }, s).ok);
+  assert.match(ev('Painel Beto')[0].description, /Levar foto/);
+  assert.ok(env.chamar('venc.feito', { id: 'h1', aba: 'Beto', vence: '2027-01-25' }, s).ok);
+  assert.equal(ev('Painel Beto')[0].start.date, '2028-01-25');
+  assert.ok(env.chamar('venc.salvar', { item: { ...item, aba: 'Comum' } }, s).ok);
+  assert.equal(ev('Painel Beto').length, 2);
+  assert.equal(ev('Painel Zoé').length, 3, 'no Comum, os dois veem');
+  assert.ok(env.chamar('venc.salvar', { item: { ...item, abaOriginal: 'Comum' } }, s).ok);
+  assert.equal(ev('Painel Beto').length, 2, 'evento apagado volta');
+  assert.equal(ev('Painel Zoé').length, 2, 'voltou a ser só dele');
+  assert.equal(env.chamar('painel.dados', {}, s).result.agenda.ok, true);
+});
+
+test('agenda fora do ar não impede de salvar; sem agenda ligada nada é chamado', () => {
+  const env = montar(), s = entrar(env, 'th');
+  const item = { item: 'Novo', tipo: 'Outro', aba: 'Beto', vence: '2027-06-01', repete: 0, avisar: 0, obs: '' };
+  assert.ok(env.chamar('venc.salvar', { item }, s).ok);
+  assert.equal(env.agendas.log.length, 0);
+  env.ctx.configurar();
+  env.agendas.quebrada = true;
+  assert.ok(env.chamar('venc.salvar', { item }, s).ok);
+  assert.equal(env.chamar('painel.dados', {}, s).result.agenda.ok, false);
+  env.agendas.quebrada = false;
+  env.ctx.desligarAgendas();
+  assert.equal(Object.keys(env.agendas.cal).length, 0);
+});
