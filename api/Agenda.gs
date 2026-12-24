@@ -123,6 +123,13 @@ function comAgenda_(abas) {
   }
 }
 
+/** Para a tela Mais: situação e link da agenda da própria pessoa. O link só abre para quem tem acesso. */
+function agendaDe_(aba) {
+  var id = propsScript_().getProperty(chaveAba_('AGENDA_', aba)), r = lerRotina_('agenda');
+  if (!id) return null;
+  return { q: r ? r.q : '', ok: !!(r && r.ok), link: 'https://calendar.google.com/calendar/u/0?cid=' + Utilities.base64EncodeWebSafe(id).replace(/=+$/, '') };
+}
+
 /** Desfaz tudo: apaga as agendas criadas pelo painel (os vencimentos ficam na planilha). */
 function desligarAgendas() {
   var p = propsScript_();

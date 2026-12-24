@@ -158,7 +158,10 @@ test('agendas: uma por pessoa, cada uma com o seu e o Comum, sem duplicar', () =
   assert.ok(env.chamar('venc.salvar', { item: { ...item, abaOriginal: 'Comum' } }, s).ok);
   assert.equal(ev('Painel Beto').length, 2, 'evento apagado volta');
   assert.equal(ev('Painel Zoé').length, 2, 'voltou a ser só dele');
-  assert.equal(env.chamar('painel.dados', {}, s).result.agenda.ok, true);
+  const dele = env.chamar('painel.dados', {}, s).result.agenda, dela = env.chamar('painel.dados', {}, entrar(env, 'ta')).result.agenda;
+  assert.equal(dele.ok, true);
+  const id = (a) => Buffer.from(a.link.split('cid=')[1], 'base64url').toString();
+  assert.deepEqual([dele, dela].map((a) => env.agendas.cal[id(a)].summary), ['Painel Beto', 'Painel Zoé'], 'cada um recebe só o seu link');
 });
 
 test('agenda fora do ar não impede de salvar; sem agenda ligada nada é chamado', () => {

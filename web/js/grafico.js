@@ -1,7 +1,7 @@
 // Relógio do ano em SVG, sem biblioteca: hoje no topo, 365 dias no sentido horário, um ponto por
 // vencimento. Só atributos de apresentação e CSSOM (a CSP bloqueia style inline).
 
-import { esc, dataCurta, somaDias, quandoTxt } from './ui.js?v=0.3.0';
+import { esc, dataCurta, somaDias, quandoTxt } from './ui.js?v=0.3.1';
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const MES_LONGO = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];

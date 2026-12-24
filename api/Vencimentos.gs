@@ -51,7 +51,7 @@ function handleDados_(params, email) {
   var voos = voosDaSemana_(lerVoosExternos_(fontes), hoje, minha);
   return {
     hoje: hoje, nome: minha, abas: [minha, ABA_COMUM], itens: itens, faturas: faturas, voos: voos, fontes: fontes,
-    aviso: lerRotina_('aviso'), agenda: lerRotina_('agenda'), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
+    aviso: lerRotina_('aviso'), agenda: agendaDe_(minha), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
   };
 }
 
