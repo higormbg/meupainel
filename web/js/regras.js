@@ -1,7 +1,7 @@
 // Regras dos vencimentos no aparelho, iguais às da API (api/Regras.gs e api/Vencimentos.gs).
 // Servem para mostrar a mudança na hora, enquanto a planilha é gravada, e para a demonstração.
 
-import { diasEntre, somaMeses } from './ui.js?v=0.3.1';
+import { diasEntre, proximoCiclo } from './ui.js?v=0.3.2';
 
 const PESO = { vencido: 0, prazo: 1, depois: 2, feito: 3, semdata: 4 };
 
@@ -39,7 +39,7 @@ export function aplicarFeito(itens, { id, aba, vence, feito, hoje, por = '' }) {
     if (!mesmo(it, id, aba)) return it;
     if (feito) {
       if (it.vence !== vence || (!it.repete && it.feitoEm)) return it;
-      return { ...it, anterior: it.vence, feitoEm: hoje, feitoPor: por, vence: it.repete ? somaMeses(it.vence, it.repete) : it.vence };
+      return { ...it, anterior: it.vence, feitoEm: hoje, feitoPor: por, vence: proximoCiclo(it.vence, it.repete, hoje) };
     }
     if (!it.feitoEm || (it.anterior && it.anterior !== vence)) return it;
     return { ...it, vence: it.anterior || it.vence, feitoEm: '', feitoPor: '', anterior: '' };

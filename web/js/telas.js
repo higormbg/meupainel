@@ -1,12 +1,12 @@
 // Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.3.1';
-import { api } from './api.js?v=0.3.1';
+import { CONFIG } from './config.js?v=0.3.2';
+import { api } from './api.js?v=0.3.2';
 import {
   esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt, somaMeses,
-} from './ui.js?v=0.3.1';
-import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.3.1';
+} from './ui.js?v=0.3.2';
+import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.3.2';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -46,7 +46,7 @@ function linha(it, d) {
   const curto = atencao(it) || it.estado === 'semdata'; // cabe na mesma linha; nos outros, vai nos detalhes
   const naHora = atencao(it) || it.estado === 'semdata'; // longe do prazo não há o que marcar: só um "Editar" discreto
   const podeFeito = editavel(it) && !it.pendente && atencao(it);
-  const ciclo = it.repete ? it.repete * 30.4 : 365;
+  const ciclo = it.repete < 0 ? -it.repete : it.repete ? it.repete * 30.4 : 365;
   const detalhes = [it.obs, limiteViagem(it, d.hoje), fonte && !curto ? `De: ${fonte}.` : '', it.repete ? `Repete ${repeteTxt(it.repete)}.` : ''].filter(Boolean).map(esc).join('<br>');
   const botoes = it.pendente ? '' : editavel(it)
     ? `<a class="${naHora ? 'btn btn-sec' : 'link'}" href="${hrefEditar(it)}">${it.vence ? 'Editar' : 'Pôr a data'}</a>${podeFeito ? '<button class="btn btn-pri" data-action="feito">Já fiz</button>' : ''}`
@@ -190,7 +190,7 @@ export async function telaForm(aba, id, rascunho = null) {
         <label class="f">Tipo<select name="tipo">${TIPOS.map((t) => `<option ${t === v.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       </div>
       <div class="f-linha">
-        <label class="f">Repete<select name="repete">${opcoes(REPETE, v.repete)}</select></label>
+        <label class="f">Repete<select name="repete">${opcoes(d.emDias ? [REPETE[0], [-15, 'A cada 15 dias'], ...REPETE.slice(1)] : REPETE, v.repete)}</select></label>
         <label class="f">Avisar<select name="avisar">${opcoes(AVISAR, v.avisar)}</select></label>
       </div>
       <label class="f">De quem<select name="aba">${d.abas.map((a) => `<option value="${esc(a)}" ${a === v.aba ? 'selected' : ''}>${esc(a === 'Comum' ? 'Comum (os dois veem)' : `Só meu (${a})`)}</option>`).join('')}</select></label>

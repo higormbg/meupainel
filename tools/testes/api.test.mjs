@@ -177,3 +177,14 @@ test('agenda fora do ar não impede de salvar; sem agenda ligada nada é chamado
   env.ctx.desligarAgendas();
   assert.equal(Object.keys(env.agendas.cal).length, 0);
 });
+
+test('repete a cada 15 dias: grava "15 dias" na planilha e pula a partir de hoje', () => {
+  const env = montar(), s = entrar(env, 'th');
+  const { id } = env.chamar('venc.salvar', { item: { item: 'Cortar cabelo', tipo: 'Outro', aba: 'Beto', vence: '2027-01-08', repete: '-15', avisar: '2', obs: '' } }, s).result;
+  const linha = () => env.ctx.planilha_().getSheetByName('Beto').v.find((l) => l[0] === id);
+  assert.equal(linha()[4], '15 dias');
+  assert.ok(env.chamar('venc.feito', { id, aba: 'Beto', vence: '2027-01-08' }, s).ok);
+  const it = env.chamar('painel.dados', {}, s).result.itens.find((i) => i.id === id);
+  assert.deepEqual([it.vence, it.repete, it.estado], ['2027-01-25', -15, 'depois']);
+  assert.equal(linha()[4], '15 dias');
+});

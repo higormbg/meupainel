@@ -1,8 +1,8 @@
 // Demonstração: vencimentos fictícios, com datas relativas a hoje. Nada aqui é dado real.
 // Segue as mesmas regras da API (api/Regras.gs) de forma simplificada.
 
-import { hojeIso, somaDias } from './ui.js?v=0.3.1';
-import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.3.1';
+import { hojeIso, somaDias } from './ui.js?v=0.3.2';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.3.2';
 
 export function criarDemo() {
   const h = hojeIso();
@@ -30,7 +30,7 @@ export function criarDemo() {
     const xs = arrumar(itens, h);
     return {
       hoje: h, nome: 'Você', abas: ['Você', 'Comum'], itens: xs, faturas, voos,
-      fontes: { despesas: 'ok', faturas: 'ok', voos: 'ok' }, aviso: { q: new Date().toISOString(), ok: true, m: 'nada novo' }, agenda: { q: new Date().toISOString(), ok: true, link: 'https://calendar.google.com/calendar/u/0?cid=demo' }, aparelhos: 0,
+      fontes: { despesas: 'ok', faturas: 'ok', voos: 'ok' }, aviso: { q: new Date().toISOString(), ok: true, m: 'nada novo' }, emDias: true, agenda: { q: new Date().toISOString(), ok: true, link: 'https://calendar.google.com/calendar/u/0?cid=demo' }, aparelhos: 0,
     };
   };
   return {

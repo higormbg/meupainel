@@ -117,10 +117,17 @@ export function quandoTxt(dias) {
 
 export const reais = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+/** Próxima data depois do "Já fiz". Repetição em meses conta do vencimento; em dias (negativa), de quando foi feito. */
+export function proximoCiclo(vence, repete, hoje) {
+  if (!repete) return vence;
+  return repete < 0 ? somaDias(hoje, -repete) : somaMeses(vence, repete);
+}
+
 /** "10 anos", "1 ano", "6 meses", "não repete". */
 export function repeteTxt(meses) {
   const m = Number(meses) || 0;
   if (!m) return 'não repete';
+  if (m < 0) return `a cada ${-m} dias`;
   if (m % 12 === 0) return m === 12 ? 'todo ano' : `a cada ${m / 12} anos`;
   return m === 1 ? 'todo mês' : `a cada ${m} meses`;
 }

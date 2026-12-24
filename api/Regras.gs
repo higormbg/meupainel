@@ -48,6 +48,22 @@ function inteiro_(v, padrao) {
 }
 
 /**
+ * Repetição: na planilha, um número (meses) ou "15 dias". Aqui, meses são positivos e dias são
+ * negativos (-15), para caber num campo só.
+ */
+function repeticao_(v) {
+  var m = /^(\d{1,3})\s*dias?$|^-(\d{1,3})$/i.exec(str_(v).trim());
+  return m ? -Number(m[1] || m[2]) || 0 : inteiro_(v, 0);
+}
+function repeticaoParaCelula_(repete) { return repete < 0 ? -repete + ' dias' : repete; }
+
+/** Próxima data depois do "Já fiz". Em meses conta do vencimento; em dias, de quando foi feito. */
+function proximoCiclo_(vence, repete, hoje) {
+  if (!repete) return vence;
+  return repete < 0 ? somaDiasIso_(hoje, -repete) : somaMesesIso_(vence, repete);
+}
+
+/**
  * Linha da planilha → item. origem: 'painel' (abas daqui) ou 'despesas' (aba Lembretes do
  * Minhas Despesas, só leitura). Datas já em AAAA-MM-DD (quem lê converte).
  */
@@ -55,7 +71,7 @@ function itemDeLinha_(r, aba, origem) {
   var nome = origem === 'despesas' ? r['Lembrete'] : r['Item'];
   return {
     id: limpo_(r['ID'], 40), item: limpo_(nome, 120), tipo: limpo_(r['Tipo'], 30), aba: aba, origem: origem,
-    vence: r.vence || '', repete: inteiro_(r['Repete (meses)'], 0), avisar: inteiro_(r['Avisar (dias antes)'], AVISAR_PADRAO),
+    vence: r.vence || '', repete: repeticao_(r['Repete (meses)']), avisar: inteiro_(r['Avisar (dias antes)'], AVISAR_PADRAO),
     obs: limpo_(origem === 'despesas' ? r['Como fazer'] : r['Observação'], 600),
     ativo: str_(r['Ativo']).trim().toLowerCase() !== 'não',
     feitoEm: r.feitoEm || '', feitoPor: str_(r['Feito por']).split('@')[0].slice(0, 40), anterior: r.anterior || '',
@@ -172,8 +188,8 @@ function validarEntrada_(e, abasPermitidas) {
   var vence = e.vence ? isoDeTexto_(e.vence) : '';
   if (e.vence && !vence) throw apiError_('INVALID', 'Data inválida.');
   var tipo = TIPOS_VENC.indexOf(str_(e.tipo)) >= 0 ? str_(e.tipo) : 'Outro';
-  var repete = inteiro_(e.repete, 0), avisar = inteiro_(e.avisar, AVISAR_PADRAO);
-  if (repete > 240) throw apiError_('INVALID', 'Repetição longa demais (máximo 20 anos).');
+  var repete = repeticao_(e.repete), avisar = inteiro_(e.avisar, AVISAR_PADRAO);
+  if (repete > 240 || repete < -365) throw apiError_('INVALID', 'Repetição longa demais (máximo 20 anos).');
   if (avisar > 365) throw apiError_('INVALID', 'Aviso com antecedência demais (máximo 1 ano).');
   var id = str_(e.id);
   if (id && !/^[A-Za-z0-9_-]{1,40}$/.test(id)) throw apiError_('INVALID', 'Item inválido.');

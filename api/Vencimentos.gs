@@ -51,6 +51,7 @@ function handleDados_(params, email) {
   var voos = voosDaSemana_(lerVoosExternos_(fontes), hoje, minha);
   return {
     hoje: hoje, nome: minha, abas: [minha, ABA_COMUM], itens: itens, faturas: faturas, voos: voos, fontes: fontes,
+    emDias: true, // o app só oferece repetição em dias se esta versão da API souber gravar
     aviso: lerRotina_('aviso'), agenda: agendaDe_(minha), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
   };
 }
@@ -93,7 +94,7 @@ function handleSalvar_(params, email) {
       e.id = novoId_();
     }
     var sh = aba_(e.aba, COLS_VENC);
-    var linha = [e.id, seguro_(e.item), e.tipo, e.vence ? dataParaCelula_(e.vence) : '', e.repete, e.avisar, seguro_(e.obs), 'Sim']
+    var linha = [e.id, seguro_(e.item), e.tipo, e.vence ? dataParaCelula_(e.vence) : '', repeticaoParaCelula_(e.repete), e.avisar, seguro_(e.obs), 'Sim']
       .concat(feito);
     var l = origem === e.aba ? acharLinha_(sh, e.id) : 0;
     if (l) sh.getRange(l, 1, 1, COLS_VENC.length).setValues([linha]);
@@ -138,11 +139,11 @@ function handleFeito_(params, email) {
     var l = acharLinha_(sh, id);
     if (!l) throw apiError_('NOT_FOUND', 'Vencimento não encontrado. Atualize a tela.');
     var r = sh.getRange(l, 1, 1, COLS_VENC.length).getValues()[0];
-    var vence = dataCelula_(r[3]), repete = inteiro_(r[4], 0), feitoEm = dataCelula_(r[8]), anterior = dataCelula_(r[10]);
+    var vence = dataCelula_(r[3]), repete = repeticao_(r[4]), feitoEm = dataCelula_(r[8]), anterior = dataCelula_(r[10]);
     var detalhe;
     if (feito) {
       if (vence !== visto || (!repete && feitoEm)) return { ok: true, semMudanca: true };
-      var nova = repete ? somaMesesIso_(vence, repete) : vence;
+      var nova = proximoCiclo_(vence, repete, hojeIso_());
       sh.getRange(l, 4).setValue(dataParaCelula_(nova));
       sh.getRange(l, 9, 1, 3).setValues([[new Date(), email, dataParaCelula_(vence)]]);
       detalhe = 'feito; próximo ' + nova;

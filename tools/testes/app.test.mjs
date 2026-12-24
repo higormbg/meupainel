@@ -45,3 +45,13 @@ test('salvar: cria, edita, troca de aba e zera o "Já fiz" só se a data mudou',
 test('quando vence: dias, meses e anos', () => {
   assert.deepEqual([0, 1, 60, 61, 364, 1490, 3252, -2].map(quandoTxt), ['hoje', 'amanhã', 'em 60 dias', 'em 2 meses', 'em 12 meses', 'em 4 anos', 'em 9 anos', 'venceu há 2 dias']);
 });
+
+test('repetição em dias conta de quando foi feito, igual na API e no app', () => {
+  assert.deepEqual(['15 dias', '1 dia', '-15', -15, '12', '', 'x'].map((v) => R.repeticao_(v)), [-15, -1, -15, -15, 12, 0, 0]);
+  assert.deepEqual([-15, 12, 0].map((v) => R.repeticaoParaCelula_(v)), ['15 dias', 12, 0]);
+  const p = { id: 'x', aba: 'Beto', vence: '2027-01-03', hoje };
+  const [f] = W.aplicarFeito([item({ vence: '2027-01-03', repete: -15 })], { ...p, feito: true });
+  assert.equal(f.vence, '2027-01-25', '15 dias depois de hoje, mesmo atrasado');
+  assert.equal(f.vence, R.proximoCiclo_('2027-01-03', -15, hoje));
+  assert.equal(W.aplicarFeito([f], { ...p, feito: false })[0].vence, '2027-01-03');
+});
