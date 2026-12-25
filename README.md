@@ -4,6 +4,8 @@ O que precisa da sua atenção na semana, num lugar só. Mesmo esquema do Minhas
 
 - **Painel:** vencimentos no prazo ou vencidos, com "Já fiz"; faturas e voos dos próximos 7 dias (lidos do Minhas Despesas e do Meus Voos).
 - **Vencimentos:** documentos, casa, pets e garantias, cada um com data, repetição e quantos dias antes avisar. "Já fiz" pula a data para o próximo ciclo.
+- **Fim de semana:** previsão de sábado e domingo, manhã e tarde (Open-Meteo), para saber se dá moto. Cidade na aba Tempo.
+- **Carro e moto:** quanto valem na Tabela FIPE, conferida uma vez por mês. Veículos na aba Veículos (código FIPE, ano e combustível); o resto o script preenche.
 - **Aviso:** um push por volta das 8h, só no dia em que um vencimento entra no prazo. Faturas e voos não geram push aqui, porque os outros apps já avisam.
 - **Separação:** uma aba por pessoa e a aba Comum. Cada um vê a sua e a Comum.
 

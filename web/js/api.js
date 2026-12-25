@@ -3,8 +3,8 @@
 // assinada, mesmo esquema dos outros apps). A última resposta fica no aparelho (só com sessão
 // válida) para abrir rápido; quem decide acesso é sempre a API.
 
-import { CONFIG } from './config.js?v=0.3.2';
-import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.3.2';
+import { CONFIG } from './config.js?v=0.4.0';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.4.0';
 
 const SESSION_KEY = 'mp_session';
 const CACHE_KEY = 'mp_cache';
@@ -33,7 +33,7 @@ function sessaoExpMs() {
   try { return Number(JSON.parse(atob(tok.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp) * 1000 || 0; } catch { return 0; }
 }
 const sessaoValida = () => sessaoExpMs() > Date.now();
-function limparLocal() { gravar(SESSION_KEY, null); gravar(CACHE_KEY, null); gravar(CONF_KEY, null); dados = null; }
+function limparLocal() { gravar(SESSION_KEY, null); gravar(CACHE_KEY, null); gravar(CONF_KEY, null); gravar('mp_tempo', null); dados = null; }
 if (!DEMO && ler(SESSION_KEY) && !sessaoValida()) limparLocal();
 else if (!DEMO && sessaoValida()) espelharSessao(ler(SESSION_KEY));
 
@@ -76,7 +76,7 @@ export function aparelho(ua = navigator.userAgent) {
 
 let demo = null;
 async function demoDados() {
-  if (!demo) { const m = await import('./demo.js?v=0.3.2'); demo = m.criarDemo(); }
+  if (!demo) { const m = await import('./demo.js?v=0.4.0'); demo = m.criarDemo(); }
   return demo;
 }
 

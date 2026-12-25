@@ -27,3 +27,9 @@ test('nenhum dado pessoal ou segredo no repositório público', () => {
   }
   assert.deepEqual(achados, []);
 });
+
+test('Apps Script: nenhuma função ou variável global com o mesmo nome em dois lugares', () => {
+  const vistos = {};
+  arquivos.filter((f) => /^api\/.*\.gs$/.test(f)).forEach((f) => [...readFileSync(new URL(f, raiz), 'utf8').matchAll(/^(?:function|var)\s+(\w+)/gm)].forEach((m) => { (vistos[m[1]] = vistos[m[1]] || []).push(f); }));
+  assert.deepEqual(Object.entries(vistos).filter(([, fs]) => fs.length > 1), []);
+});

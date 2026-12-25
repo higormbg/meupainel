@@ -28,7 +28,7 @@ test('CSP: sem inline, sem eval e só os hosts necessários', () => {
   assert.match(csp, /form-action 'none'/);
   assert.match(csp, /object-src 'none'/);
   const connect = /connect-src ([^;]+)/.exec(csp)[1].split(/\s+/);
-  assert.deepEqual(connect.sort(), ["'self'", 'https://accounts.google.com', 'https://script.google.com', 'https://script.googleusercontent.com'].sort());
+  assert.deepEqual(connect.sort(), ["'self'", 'https://accounts.google.com', 'https://script.google.com', 'https://script.googleusercontent.com', 'https://api.open-meteo.com'].sort());
   readdirSync(new URL('js/', web)).forEach((f) => assert.ok(!/style="/.test(ler(`js/${f}`)), `estilo inline em js/${f}`));
 });
 

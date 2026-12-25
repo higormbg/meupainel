@@ -98,6 +98,7 @@ function sincronizarAgenda_(aba, hoje) {
 
 /** Gatilho de hora em hora (Setup.gs): pega também o que foi mudado direto na planilha. */
 function atualizarAgendas() {
+  atualizarFipe_();
   return comAgenda_([ABA_COMUM]);
 }
 

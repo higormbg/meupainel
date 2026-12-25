@@ -8,6 +8,9 @@ const ICONS = {
   pet: '<circle cx="7" cy="10" r="1.7"/><circle cx="12" cy="7" r="1.7"/><circle cx="17" cy="10" r="1.7"/><path d="M12 12c-2.6 0-4.6 3-4 4.8.7 2 2.5.9 4 .9s3.3 1.1 4-.9c.6-1.8-1.4-4.8-4-4.8z"/>',
   carro: '<path d="M4 16v-3.5L6 7h12l2 5.500V16zM4 12.500h16"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',
   moto: '<circle cx="5.5" cy="16" r="3"/><circle cx="18.5" cy="16" r="3"/><path d="M5.5 16l4-5h5l4 5M14.500 11 13 7h3"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
+  nuvem: '<path d="M7 18h10a4 4 0 0 0 .5-7.970A5.500 5.500 0 0 0 7 9.100 4.500 4.500 0 0 0 7 18z"/>',
+  chuva: '<path d="M7 14.500h10a4 4 0 0 0 .5-7.970A5.500 5.500 0 0 0 7 5.600a4.500 4.500 0 0 0 0 8.900zM8.500 18l-1 2.500M12.500 18l-1 2.500M16.500 18l-1 2.500"/>',
   folha: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   saude: '<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>',
   escudo: '<path d="M12 3l7.500 2.800V11c0 5-3.200 8.300-7.500 10-4.300-1.700-7.500-5-7.500-10V5.800z"/>',
@@ -87,6 +90,12 @@ export function dataCurta(iso, hoje = hojeIso()) {
   const [y, m, d] = String(iso || '').split('-').map(Number);
   if (!y) return '';
   return `${d} ${MESES[m - 1]}${String(y) !== hoje.slice(0, 4) ? ` ${y}` : ''}`;
+}
+
+/** "dez" (ou "dez 2025", se for de outro ano) a partir de AAAA-MM. */
+export function mesCurto(ym, hoje = hojeIso()) {
+  const [y, m] = String(ym).split('-');
+  return `${MESES[Number(m) - 1]}${y !== hoje.slice(0, 4) ? ` ${y}` : ''}`;
 }
 
 export function diaSemana(iso) {

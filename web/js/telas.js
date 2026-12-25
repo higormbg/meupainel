@@ -1,12 +1,13 @@
 // Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.3.2';
-import { api } from './api.js?v=0.3.2';
+import { CONFIG } from './config.js?v=0.4.0';
+import { api } from './api.js?v=0.4.0';
 import {
-  esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt, somaMeses,
-} from './ui.js?v=0.3.2';
-import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.3.2';
+  esc, icon, dataCurta, dataLonga, diaSemana, mesCurto, quandoTxt, reais, repeteTxt, somaMeses,
+} from './ui.js?v=0.4.0';
+import { tempoGuardado, buscarTempo, tempoHtml } from './tempo.js?v=0.4.0';
+import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.4.0';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -122,6 +123,32 @@ export function passoRelogio(passo) {
   levar(0, xs[Math.max(0, Math.min(xs.length - 1, i + passo))], false);
 }
 
+/** Valor de cada veículo na Tabela FIPE e quanto mudou desde o mês mais antigo guardado (até 12 meses). */
+export function variacaoFipe(hist) {
+  const [ini, fim] = [hist[0], hist[hist.length - 1]];
+  return hist.length < 2 ? null : { pct: fim[1] / ini[1] - 1, desde: ini[0], meses: (Number(fim[0].slice(0, 4)) - Number(ini[0].slice(0, 4))) * 12 + Number(fim[0].slice(5)) - Number(ini[0].slice(5)) };
+}
+const pct1 = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+function veiculosHtml(d) {
+  const xs = d.veiculos || [];
+  if (!xs.length) return '';
+  return `<section class="sec"><div class="sec-cab"><h2>Carro e moto</h2></div><ul class="lista">${xs.map((v) => {
+    const [mes, valor] = v.hist[v.hist.length - 1], x = variacaoFipe(v.hist);
+    return `<li><div class="linha">${icon(v.tipo)}<span class="linha-txt"><b>${esc(v.nome)}</b><span>Tabela FIPE de ${esc(mesCurto(mes, d.hoje))}</span></span>
+      <span class="linha-dir"><b>${esc(reais(valor).replace(/,00$/, ''))}</b>${x ? `${esc(pct1(x.pct))} ${x.meses >= 12 ? 'em 1 ano' : `desde ${esc(mesCurto(x.desde, d.hoje))}`}` : ''}</span></div></li>`;
+  }).join('')}</ul></section>`;
+}
+
+/** Previsão do fim de semana: mostra a guardada e troca quando a nova chega. Sem internet, fica como está. */
+const temMoto = (d) => (d.veiculos || []).some((v) => v.tipo === 'moto');
+function ligarTempo(d) {
+  if (!d.tempo) return;
+  buscarTempo(d.tempo, api.mode === 'demo').then((t) => {
+    const el = document.getElementById('tempo');
+    if (el) el.innerHTML = tempoHtml(t, d.tempo.cidade, temMoto(d));
+  }).catch(() => { /* sem previsão agora */ });
+}
+
 export async function telaPainel() {
   const d = await api.dados();
   const itens = noAno(d.itens);
@@ -142,8 +169,8 @@ export async function telaPainel() {
       <div class="col-lista"><section class="sec" id="bloco-lista">${blocoLista(d)}</section>
       ${prox.length || semData ? `<section class="sec"><div class="sec-cab"><h2>Próximos</h2></div>${prox.length ? cartao(prox, d) : ''}
         <a class="btn btn-sec btn-todos" href="#/vencimentos">Ver todos${semData ? ` (${semData} sem data)` : ''}</a></section>` : ''}</div>
-      <div class="col-extra">${faturas}${voos}${avisoFontes(d)}</div>`,
-    depois: () => { atual = d; requestAnimationFrame(() => pintar()); },
+      <div class="col-extra">${faturas}${voos}<div id="tempo">${d.tempo ? tempoHtml(tempoGuardado(d.tempo), d.tempo.cidade, temMoto(d)) : ''}</div>${veiculosHtml(d)}${avisoFontes(d)}</div>`,
+    depois: () => { atual = d; ligarTempo(d); requestAnimationFrame(() => pintar()); },
   };
 }
 
@@ -260,6 +287,7 @@ export async function telaMais() {
         <div class="mais-linha">${icon('calendar')}<span class="item-txt"><span class="item-nome">Vencimentos</span><span class="item-sub">Planilha Meu Painel: abas ${esc(d.abas.join(' e '))}</span></span><span class="estado-ok">ok</span></div>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.despesas)}" target="_blank" rel="noopener">${icon('wallet')}<span class="item-txt"><span class="item-nome">Minhas Despesas</span><span class="item-sub">Lembretes e faturas (só leitura)</span></span>${fonte(f.despesas === 'erro' || f.faturas === 'erro' ? 'erro' : f.despesas)}</a>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.voos)}" target="_blank" rel="noopener">${icon('plane')}<span class="item-txt"><span class="item-nome">Meus Voos</span><span class="item-sub">Voos dos próximos 7 dias (só leitura)</span></span>${fonte(f.voos)}</a>
+        ${d.tempo || (d.veiculos || []).length ? `<div class="mais-linha">${icon('carro')}<span class="item-txt"><span class="item-nome">Tabela FIPE e previsão do tempo</span><span class="item-sub">FIPE uma vez por mês; tempo do Open-Meteo, só com a cidade. Nada pessoal é enviado.</span></span></div>` : ''}
         ${d.agenda && /^https:\/\/calendar\.google\.com\//.test(d.agenda.link || '') ? `<a class="mais-linha" href="${esc(d.agenda.link)}" target="_blank" rel="noopener">${icon('calendar')}<span class="item-txt"><span class="item-nome">Minha agenda no Google</span><span class="item-sub">Os meus vencimentos e os do casal. Toque para abrir ou adicionar.</span></span>${fonte(d.agenda.ok ? 'ok' : 'erro')}</a>` : ''}
       </div></section>
       <section class="sec sec-sobre"><div class="sec-cab"><h2>Sobre</h2></div><div class="lista sobre">

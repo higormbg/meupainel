@@ -179,6 +179,7 @@ a.link { display: inline-flex; align-items: center; gap: 6px; padding: 0; margin
 .vazio-ok { padding: 20px 18px; color: var(--muted); }
 .vazio-ok b { display: block; color: var(--ink); font-size: 17px; font-weight: 600; }
 .dica-lista { margin-top: 9px; }
+.fonte { text-decoration: underline; text-underline-offset: 3px; }
 details.feitos { margin-bottom: 12px; }
 details.feitos summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--muted); font-weight: 600; }
 details.feitos summary::-webkit-details-marker { display: none; }

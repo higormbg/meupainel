@@ -9,6 +9,7 @@
  *   ALERT_EMAIL      para onde vão os alertas de segurança (padrão: o dono)
  *   SEGURANCA_ALERTAS=0 desliga os e-mails de segurança
  * Gravadas pelo script: SESSION_SECRET, SESSION_VERSION, DONO_EMAIL, PUSH_*, AVISADOS_*, AVISO_*, ROTINA_*, AGENDA_*.
+ * Abas opcionais: Veículos (valor na Tabela FIPE) e Tempo (cidade da previsão do fim de semana).
  */
 
 function configurar() {
@@ -29,6 +30,8 @@ function configurar() {
   Object.keys(donos_()).forEach(function (e) { aba_(abaDe_(e), COLS_VENC); });
   aba_(ABA_COMUM, COLS_VENC);
   aba_(ABA_AUDITORIA, COLS_AUDITORIA);
+  aba_(ABA_VEICULOS, COLS_VEICULOS);
+  aba_(ABA_TEMPO, COLS_TEMPO);
 
   // Gatilho do aviso diário, por volta das 8h. Recria sem duplicar.
   ScriptApp.getProjectTriggers().forEach(function (t) {

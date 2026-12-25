@@ -49,8 +49,10 @@ function handleDados_(params, email) {
   var itens = itensDe_(email, hoje, fontes);
   var faturas = faturasDaSemana_(lerFaturas_(fontes), hoje);
   var voos = voosDaSemana_(lerVoosExternos_(fontes), hoje, minha);
+  var extras = extras_();
   return {
     hoje: hoje, nome: minha, abas: [minha, ABA_COMUM], itens: itens, faturas: faturas, voos: voos, fontes: fontes,
+    veiculos: extras.veiculos, tempo: extras.tempo,
     emDias: true, // o app só oferece repetição em dias se esta versão da API souber gravar
     aviso: lerRotina_('aviso'), agenda: agendaDe_(minha), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
   };
