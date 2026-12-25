@@ -3,8 +3,9 @@
 // assinada, mesmo esquema dos outros apps). A última resposta fica no aparelho (só com sessão
 // válida) para abrir rápido; quem decide acesso é sempre a API.
 
-import { CONFIG } from './config.js?v=0.4.0';
-import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.4.0';
+import { CONFIG } from './config.js?v=0.5.0';
+import { aplicarServico } from './garagem.js?v=0.5.0';
+import { arrumar, aplicarSalvar, aplicarExcluir, aplicarFeito } from './regras.js?v=0.5.0';
 
 const SESSION_KEY = 'mp_session';
 const CACHE_KEY = 'mp_cache';
@@ -76,7 +77,7 @@ export function aparelho(ua = navigator.userAgent) {
 
 let demo = null;
 async function demoDados() {
-  if (!demo) { const m = await import('./demo.js?v=0.4.0'); demo = m.criarDemo(); }
+  if (!demo) { const m = await import('./demo.js?v=0.5.0'); demo = m.criarDemo(); }
   return demo;
 }
 
@@ -98,11 +99,22 @@ async function lerPlanilha() {
   return true;
 }
 
-function gravarPorTras(aplicar, id, aba, action, params) {
+/** Mudança num vencimento. Os lembretes do Minhas Despesas já vêm com a situação certa e só entram na ordem. */
+const emItens = (aplicar, id, aba) => (d) => ({
+  ...d, itens: arrumar(aplicar(d.itens).map((it) => (it.origem === 'painel' && it.id === id && it.aba === aba ? { ...it, pendente: true } : it)), d.hoje),
+});
+/** Mudança no histórico da Garagem. */
+const emServicos = (aplicar, id) => (d) => ({
+  ...d, garagem: { ...d.garagem, servicos: aplicar(d.garagem.servicos).map((s) => (s.id === id ? { ...s, pendente: true } : s)) },
+});
+const semPendente = (d) => {
+  const limpar = (xs) => xs.map((x) => ({ ...x, pendente: undefined }));
+  return { ...d, itens: limpar(d.itens), ...(d.garagem ? { garagem: { ...d.garagem, servicos: limpar(d.garagem.servicos) } } : {}) };
+};
+
+function gravarPorTras(mudar, action, params) {
   mudancas += 1; pendentes += 1;
-  const itens = aplicar(dados.itens).map((it) => (it.origem === 'painel' && it.id === id && it.aba === aba ? { ...it, pendente: true } : it));
-  // Os lembretes do Minhas Despesas já vêm com a situação certa e só entram na ordem.
-  dados = { ...dados, itens: arrumar(itens, dados.hoje) };
+  dados = mudar(dados);
   const p = fila.then(() => request(action, params, 30000, true));
   p.catch(() => { falhou = true; });
   fila = p.catch(() => {}).then(async () => {
@@ -110,7 +122,7 @@ function gravarPorTras(aplicar, id, aba, action, params) {
     if (pendentes || !dados) return;
     try { await lerPlanilha(); } catch {
       // Não deu para reler: sem falha, vale o que está na tela; com falha, volta ao último confirmado.
-      if (dados) dados = falhou ? confirmado : { ...dados, itens: dados.itens.map((it) => ({ ...it, pendente: undefined })) };
+      if (dados) dados = falhou ? confirmado : semPendente(dados);
     }
     if (pendentes) return;
     falhou = false;
@@ -168,17 +180,28 @@ export const api = {
   async salvar(item) {
     if (DEMO) return (await demoDados()).salvar(item);
     const idNovo = `novo-${++novos}`;
-    return gravarPorTras((xs) => aplicarSalvar(xs, item, idNovo), item.id || idNovo, item.aba, 'venc.salvar', { item });
+    return gravarPorTras(emItens((xs) => aplicarSalvar(xs, item, idNovo), item.id || idNovo, item.aba), 'venc.salvar', { item });
   },
   async excluir(id, aba) {
     if (DEMO) return (await demoDados()).excluir(id, aba);
-    return gravarPorTras((xs) => aplicarExcluir(xs, id, aba), id, aba, 'venc.excluir', { id, aba });
+    return gravarPorTras(emItens((xs) => aplicarExcluir(xs, id, aba), id, aba), 'venc.excluir', { id, aba });
   },
   /** Já fiz (feito = true) ou Desfazer (feito = false). vence: a data que a tela mostra. */
   async feito(id, aba, vence, feito = true) {
     if (DEMO) return (await demoDados()).feito(id, aba, vence, feito);
-    return gravarPorTras((xs) => aplicarFeito(xs, { id, aba, vence, feito, hoje: dados.hoje }), id, aba, 'venc.feito', { id, aba, vence, feito });
+    return gravarPorTras(emItens((xs) => aplicarFeito(xs, { id, aba, vence, feito, hoje: dados.hoje }), id, aba), 'venc.feito', { id, aba, vence, feito });
   },
+  async servicoSalvar(servico) {
+    if (DEMO) return (await demoDados()).servicoSalvar(servico);
+    const idNovo = `novo-${++novos}`;
+    return gravarPorTras(emServicos((xs) => aplicarServico(xs, servico, idNovo), servico.id || idNovo), 'garagem.salvar', { servico });
+  },
+  async servicoExcluir(id) {
+    if (DEMO) return (await demoDados()).servicoExcluir(id);
+    return gravarPorTras(emServicos((xs) => xs.filter((s) => s.id !== id), id), 'garagem.excluir', { id });
+  },
+  /** A API que está no ar já entrega a Garagem? (a aba só aparece se sim) */
+  temGaragem() { return DEMO || !!(dados && dados.garagem); },
   async push(acao, params = {}) {
     if (DEMO) throw erro('DEMO', 'Indisponível na demonstração.');
     return request(`push.${acao}`, params);

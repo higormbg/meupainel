@@ -52,7 +52,7 @@ function handleDados_(params, email) {
   var extras = extras_();
   return {
     hoje: hoje, nome: minha, abas: [minha, ABA_COMUM], itens: itens, faturas: faturas, voos: voos, fontes: fontes,
-    veiculos: extras.veiculos, tempo: extras.tempo,
+    veiculos: extras.veiculos, tempo: extras.tempo, garagem: lerGaragem_(),
     emDias: true, // o app só oferece repetição em dias se esta versão da API souber gravar
     aviso: lerRotina_('aviso'), agenda: agendaDe_(minha), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
   };

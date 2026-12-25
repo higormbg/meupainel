@@ -1,13 +1,14 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.4.0';
-import { api } from './api.js?v=0.4.0';
-import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.4.0';
+import { CONFIG } from './config.js?v=0.5.0';
+import { api } from './api.js?v=0.5.0';
+import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.5.0';
 import {
-  telaPainel, telaVencimentos, telaForm, telaMais, ligarPush, desligarPush,
+  telaPainel, telaVencimentos, telaForm, telaMais, telaGaragem, telaServico, mudarGaragem, ligarPush, desligarPush,
   versaoPublicada, abrirLinha, zerarTela, girarRelogio, soltarRelogio, relogioHoje, passoRelogio,
-} from './telas.js?v=0.4.0';
-import { iniciarToque, ocupado } from './toque.js?v=0.4.0';
+} from './telas.js?v=0.5.0';
+import { lerServico, proximaRevisao } from './garagem.js?v=0.5.0';
+import { iniciarToque, ocupado } from './toque.js?v=0.5.0';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
@@ -21,13 +22,15 @@ const $tabs = document.getElementById('tabbar');
 const $folha = document.getElementById('folha');
 const $fundo = document.getElementById('fundo');
 
-const ABAS = [
+const TODAS_ABAS = [
   { rota: 'painel', txt: 'Painel', ico: 'home' },
   { rota: 'vencimentos', txt: 'Vencimentos', ico: 'calendar' },
+  { rota: 'garagem', txt: 'Garagem', ico: 'garagem' },
   { rota: 'mais', txt: 'Mais', ico: 'more' },
 ];
-const TITULOS = { painel: 'Meu Painel', vencimentos: 'Vencimentos', mais: 'Mais', novo: 'Novo vencimento', editar: 'Editar vencimento' };
-const SUB = ['novo', 'editar']; // abrem na folha, por cima da tela em uso
+const abas = () => TODAS_ABAS.filter((a) => a.rota !== 'garagem' || api.temGaragem());
+const TITULOS = { painel: 'Meu Painel', vencimentos: 'Vencimentos', garagem: 'Garagem', mais: 'Mais', novo: 'Novo vencimento', editar: 'Editar vencimento', servico: 'Registrar serviço' };
+const SUB = ['novo', 'editar', 'servico']; // abrem na folha, por cima da tela em uso
 
 function rota() {
   const partes = (location.hash.replace(/^#\/?/, '') || 'painel').split('/').map(decodeURIComponent);
@@ -37,11 +40,13 @@ function rota() {
 function barras(nome) {
   const data = nome === 'painel' ? `<p class="data-hoje">${esc(dataLonga(hojeIso()).replace(/^./, (c) => c.toUpperCase()))}${api.mode === 'demo' ? ' <span class="demo-tag">demonstração</span>' : ''}</p>` : '';
   $top.innerHTML = `<div class="topo-txt">${data}<h1 class="titulo">${esc(TITULOS[nome])}</h1></div>
-      ${nome !== 'mais' ? `<a class="btn-mais" href="#/novo" aria-label="Novo vencimento">${icon('plus')}</a>` : ''}`;
-  if (!$tabs.firstElementChild) {
+      ${nome !== 'mais' ? `<a class="btn-mais" href="${nome === 'garagem' ? '#/servico' : '#/novo'}" aria-label="${nome === 'garagem' ? 'Registrar serviço' : 'Novo vencimento'}">${icon('plus')}</a>` : ''}`;
+  const ABAS = abas();
+  if ($tabs.querySelectorAll('.aba').length !== ABAS.length) {
     $tabs.innerHTML = `<div class="abas"><i class="guia" aria-hidden="true"></i>${ABAS.map((a) => `<a href="#/${a.rota}" class="aba" data-rota="${a.rota}">${icon(a.ico)}<span>${a.txt}</span></a>`).join('')}</div>`;
   }
-  $tabs.querySelector('.guia').style.setProperty('--i', ABAS.findIndex((a) => a.rota === nome));
+  $tabs.firstElementChild.style.setProperty('--n', ABAS.length);
+  $tabs.querySelector('.guia').style.setProperty('--i', Math.max(0, ABAS.findIndex((a) => a.rota === nome)));
   $tabs.querySelectorAll('.aba').forEach((a) => {
     const on = a.dataset.rota === nome;
     a.classList.toggle('is-on', on);
@@ -56,9 +61,9 @@ let folhaDeDentro = false; // aberta a partir de uma tela do app: "voltar" é vo
 const naFolha = () => $folha.classList.contains('is-on');
 async function abrirFolha(nome, arg, arg2) {
   const digitado = rascunho; rascunho = null;
-  const t = await telaForm(nome === 'novo' ? '' : arg, nome === 'novo' ? '' : arg2, digitado);
+  const t = await (nome === 'servico' ? telaServico(arg, digitado) : telaForm(nome === 'novo' ? '' : arg, nome === 'novo' ? '' : arg2, digitado));
   if (rota().nome !== nome) return;
-  $folha.innerHTML = `<h2 id="folha-titulo" tabindex="-1">${esc(TITULOS[nome])}</h2>${t.html}`;
+  $folha.innerHTML = `<h2 id="folha-titulo" tabindex="-1">${esc(nome === 'servico' && arg ? 'Editar serviço' : TITULOS[nome])}</h2>${t.html}`;
   $folha.scrollTop = 0;
   document.getElementById('toast')?.classList.remove('is-on');
   [$folha, $fundo].forEach((x) => x.classList.add('is-on'));
@@ -81,17 +86,18 @@ async function render() {
   document.body.classList.remove('is-login');
   const { nome, arg, arg2 } = rota();
   const meu = ++renderId;
-  const temTela = ABAS.some((a) => a.rota === $view.dataset.rota);
+  const temTela = TODAS_ABAS.some((a) => a.rota === $view.dataset.rota);
   if (SUB.includes(nome) && temTela) { await abrirFolha(nome, arg, arg2).catch((e) => toast(e.message)); return; }
-  const base = SUB.includes(nome) ? 'painel' : nome;
+  const base = nome === 'servico' ? 'garagem' : SUB.includes(nome) ? 'painel' : nome;
   if (!SUB.includes(nome)) recolherFolha();
   barras(base);
   if ($view.dataset.rota !== base) { zerarTela(); $view.innerHTML = '<div class="carregando" role="status"><span class="spinner"></span></div>'; }
   try {
-    const t = await (base === 'vencimentos' ? telaVencimentos() : base === 'mais' ? telaMais() : telaPainel());
+    const t = await (base === 'vencimentos' ? telaVencimentos() : base === 'garagem' ? telaGaragem() : base === 'mais' ? telaMais() : telaPainel());
     if (meu !== renderId) return;
     $view.dataset.rota = base;
     $view.innerHTML = t.html;
+    if ($tabs.querySelectorAll('.aba').length !== abas().length) barras(base); // os dados chegaram e dizem se há Garagem
     if (t.depois) t.depois($view);
     if (SUB.includes(nome)) await abrirFolha(nome, arg, arg2);
   } catch (e) {
@@ -166,6 +172,24 @@ async function salvarForm(form) {
   }
 }
 
+async function salvarServico(form) {
+  const d = await api.dados();
+  const { servico, erro } = lerServico(new FormData(form), d, form.dataset.id);
+  if (erro) { toast(erro); return; }
+  form.querySelector('[type=submit]').disabled = true;
+  const prox = servico.id ? null : proximaRevisao(servico, d);
+  const gravou = Promise.all([api.servicoSalvar(servico), prox ? api.salvar(prox) : null]);
+  gravou.catch(() => {}); // tratado abaixo
+  mudarGaragem({ veiculo: servico.veiculo, filtro: '' });
+  fecharFolha();
+  try {
+    await gravou;
+    toast(prox ? `Salvo. Próxima revisão em ${dataCurta(prox.vence, '')}.` : 'Salvo.');
+  } catch (e) {
+    toast(`Não salvou. ${e.message}`, { txt: 'Abrir de novo', fn: () => { rascunho = servico; location.hash = `#/servico${servico.id ? `/${encodeURIComponent(servico.id)}` : ''}`; } });
+  }
+}
+
 const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const redesenhar = () => { if (!SUB.includes(rota().nome)) render(); };
@@ -215,6 +239,14 @@ const ACOES = {
     fecharFolha();
     try { await gravou; toast('Excluído.'); } catch (e) { toast(`Não excluiu. ${e.message}`); }
   },
+  veiculo: (el) => { mudarGaragem({ veiculo: el.dataset.veiculo, filtro: '' }); render(); },
+  filtro: (el) => { mudarGaragem({ filtro: el.dataset.filtro }); render(); },
+  'servico-excluir': async (el) => {
+    el.disabled = true;
+    const gravou = api.servicoExcluir(el.dataset.id);
+    fecharFolha();
+    try { await gravou; toast('Excluído.'); } catch (e) { toast(`Não excluiu. ${e.message}`); }
+  },
   'push-ligar': async () => { try { await ligarPush(); toast('Avisos ligados.'); render(); } catch (e) { toast(e.message || 'Não deu para ligar os avisos.'); } },
   'push-desligar': async () => { await desligarPush(); toast('Avisos desligados.'); render(); },
   'push-teste': async () => { try { const r = await api.push('teste'); toast(r.enviados ? 'Teste enviado.' : 'Nenhum aparelho recebeu.'); } catch (e) { toast(e.message); } },
@@ -253,6 +285,7 @@ document.addEventListener('keydown', (ev) => {
 iniciarToque({ girar: girarRelogio, soltar: soltarRelogio, feito: marcarFeito });
 document.addEventListener('submit', (ev) => {
   if (ev.target.id === 'form-venc') { ev.preventDefault(); salvarForm(ev.target); }
+  if (ev.target.id === 'form-servico') { ev.preventDefault(); salvarServico(ev.target); }
 });
 
 let rotaAntes = rota().nome;

@@ -3,6 +3,11 @@
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const ICONS = {
+  chave: '<path d="M14.500 6.500a4 4 0 0 1 5-3.300l-2.500 2.500.8 2.500 2.500.8 2.200-2.200a4 4 0 0 1-5.200 4.700L9 19.800a2.300 2.300 0 0 1-3.200-3.200l8.300-8.300a4 4 0 0 1 .4-1.800z" transform="translate(-1.500 .5)"/>',
+  pneu: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+  medidor: '<path d="M4.500 18a9 9 0 1 1 15 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.300"/>',
+  mais: '<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.400"/>',
+  garagem: '<path d="M3.500 20V9.500L12 4.500l8.500 5V20"/><path d="M7 20v-7.500h10V20M7 16.200h10"/>',
   visto: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   doc: '<rect x="4" y="6" width="16" height="13" rx="2.5"/><path d="M9.5 6V4h5v2M9 16c.6-1.6 5.4-1.6 6 0"/><circle cx="12" cy="11.3" r="1.7"/>',
   pet: '<circle cx="7" cy="10" r="1.7"/><circle cx="12" cy="7" r="1.7"/><circle cx="17" cy="10" r="1.7"/><path d="M12 12c-2.6 0-4.6 3-4 4.8.7 2 2.5.9 4 .9s3.3 1.1 4-.9c.6-1.8-1.4-4.8-4-4.8z"/>',

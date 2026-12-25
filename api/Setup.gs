@@ -32,6 +32,7 @@ function configurar() {
   aba_(ABA_AUDITORIA, COLS_AUDITORIA);
   aba_(ABA_VEICULOS, COLS_VEICULOS);
   aba_(ABA_TEMPO, COLS_TEMPO);
+  aba_(ABA_GARAGEM, COLS_GARAGEM);
 
   // Gatilho do aviso diário, por volta das 8h. Recria sem duplicar.
   ScriptApp.getProjectTriggers().forEach(function (t) {

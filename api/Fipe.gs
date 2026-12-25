@@ -5,7 +5,7 @@
  */
 
 var ABA_VEICULOS = 'Veículos';
-var COLS_VEICULOS = ['Veículo', 'Tipo', 'Código FIPE', 'Ano', 'Combustível', 'Modelo FIPE', 'Valor', 'Histórico', 'Conferido em'];
+var COLS_VEICULOS = ['Veículo', 'Tipo', 'Código FIPE', 'Ano', 'Combustível', 'Modelo FIPE', 'Valor', 'Histórico', 'Conferido em', 'Revisão (km)'];
 var MESES_FIPE_ = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 var COMBUSTIVEIS_FIPE_ = { gasolina: 1, alcool: 2, etanol: 2, diesel: 3, eletrico: 4, flex: 5, hibrido: 6 };
 

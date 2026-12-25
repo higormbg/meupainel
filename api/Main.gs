@@ -30,6 +30,8 @@ function handlers_() {
     'venc.salvar': handleSalvar_,
     'venc.excluir': handleExcluir_,
     'venc.feito': handleFeito_,
+    'garagem.salvar': handleServicoSalvar_,
+    'garagem.excluir': handleServicoExcluir_,
     'push.chave': handlePushChave_,
     'push.assinar': handlePushAssinar_,
     'push.cancelar': handlePushCancelar_,

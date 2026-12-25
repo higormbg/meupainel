@@ -1,7 +1,7 @@
 // Previsão do fim de semana pelo Open-Meteo (grátis, sem chave, uso não comercial, CC BY 4.0).
 // Só a coordenada da cidade sai do aparelho. Olha das 8h às 18h, separado em manhã e tarde.
 
-import { esc, icon, diaSemana, dataCurta, hojeIso, somaDias, pad2 } from './ui.js?v=0.4.0';
+import { esc, icon, diaSemana, dataCurta, hojeIso, somaDias, pad2 } from './ui.js?v=0.5.0';
 
 const CHAVE = 'mp_tempo';
 const VALE_MS = 3 * 3600e3;
