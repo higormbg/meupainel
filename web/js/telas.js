@@ -1,16 +1,16 @@
 // Telas: Painel (blocos.js), Vencimentos (lista e cadastro), Garagem (garagem.js) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.6.0';
-import { api } from './api.js?v=0.6.0';
+import { CONFIG } from './config.js?v=0.6.1';
+import { api } from './api.js?v=0.6.1';
 import {
   esc, icon, dataCurta, quandoTxt, repeteTxt, somaMeses,
-} from './ui.js?v=0.6.0';
-import { tempoGuardado, buscarTempo, tempoHtml } from './tempo.js?v=0.6.0';
-import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.6.0';
+} from './ui.js?v=0.6.1';
+import { tempoGuardado, horaDoTempo, buscarTempo, tempoHtml, onde, pedirLocal } from './tempo.js?v=0.6.1';
+import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.6.1';
 import {
   barra, chaveDe, corDe, iconeDe, selo, blocoProximo, blocoFaturas, blocoVeiculo, blocoVoos, blocoDepois,
-} from './blocos.js?v=0.6.0';
+} from './blocos.js?v=0.6.1';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -76,12 +76,21 @@ function avisoFontes(d) {
 
 /** Previsão do fim de semana: mostra a guardada e troca quando a nova chega. Sem internet, fica como está. */
 const temMoto = (d) => (d.veiculos || []).some((v) => v.tipo === 'moto');
+const tempoBloco = (d, dias) => { const c = onde(d.tempo); return tempoHtml(dias, temMoto(d), undefined, { cidade: c.cidade, hora: horaDoTempo(c) }); };
+async function mostrarTempo(d, forcar = false) {
+  const t = await buscarTempo(onde(d.tempo), api.mode === 'demo', forcar);
+  const el = document.getElementById('tempo');
+  if (el) el.innerHTML = tempoBloco(d, t);
+}
 function ligarTempo(d) {
-  if (!d.tempo) return;
-  buscarTempo(d.tempo, api.mode === 'demo').then((t) => {
-    const el = document.getElementById('tempo');
-    if (el) el.innerHTML = tempoHtml(t, temMoto(d));
-  }).catch(() => { /* sem previsão agora */ });
+  if (d.tempo) mostrarTempo(d).catch(() => { /* sem previsão agora */ });
+}
+/** Botão do bloco: previsão nova, no lugar onde a pessoa está. Devolve o recado para o aviso. */
+export async function tempoNoMeuLocal() {
+  const d = await api.dados();
+  const negou = await pedirLocal().then(() => false, () => true);
+  await mostrarTempo(d, true);
+  return negou ? `Sem acesso à localização. A previsão é de ${onde(d.tempo).cidade}.` : 'Previsão atualizada para o seu local.';
 }
 
 /** Painel: primeiro o que pede atenção; depois um bloco por assunto. */
@@ -98,7 +107,7 @@ export async function telaPainel() {
       ${urgente('Vencido', urgentes.filter((i) => i.estado === 'vencido'), d, ' tem-vencido')}${urgente('No prazo', urgentes.filter((i) => i.estado === 'prazo'), d)}
       ${par(dupla)}
       ${d.voos.length ? blocoVoos(d.voos, CONFIG.LINKS.voos, d.hoje) : ''}
-      <div id="tempo" class="bloco-largo">${d.tempo ? tempoHtml(tempoGuardado(d.tempo), temMoto(d)) : ''}</div>
+      <div id="tempo" class="bloco-largo">${d.tempo ? tempoBloco(d, tempoGuardado(onde(d.tempo))) : ''}</div>
       ${g ? par(g.veiculos.map((v) => blocoVeiculo(v, resumo(v, doVeiculo(g, v.nome), d.itens, d.hoje), d))) : ''}
       ${resto.length || semData ? blocoDepois(resto, semData, d) : ''}
       ${d.itens.length ? '' : `<a class="bloco bloco-largo a-neutro" href="#/novo"><span class="bloco-cab">${icon('plus')}<span>Cadastrar o primeiro vencimento</span></span></a>`}
@@ -238,7 +247,7 @@ export async function telaMais() {
         <div class="mais-linha">${icon('calendar')}<span class="item-txt"><span class="item-nome">Vencimentos</span><span class="item-sub">Planilha Meu Painel: abas ${esc(d.abas.join(' e '))}</span></span><span class="estado-ok">ok</span></div>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.despesas)}" target="_blank" rel="noopener">${icon('wallet')}<span class="item-txt"><span class="item-nome">Minhas Despesas</span><span class="item-sub">Lembretes e faturas (só leitura)</span></span>${fonte(f.despesas === 'erro' || f.faturas === 'erro' ? 'erro' : f.despesas)}</a>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.voos)}" target="_blank" rel="noopener">${icon('plane')}<span class="item-txt"><span class="item-nome">Meus Voos</span><span class="item-sub">Voos dos próximos 7 dias (só leitura)</span></span>${fonte(f.voos)}</a>
-        ${d.tempo || (d.veiculos || []).length ? `<div class="mais-linha">${icon('carro')}<span class="item-txt"><span class="item-nome">Tabela FIPE e previsão do tempo</span><span class="item-sub">FIPE uma vez por mês; previsão do Open-Meteo, só com a cidade. Nada pessoal é enviado.</span></span></div>` : ''}
+        ${d.tempo || (d.veiculos || []).length ? `<div class="mais-linha">${icon('carro')}<span class="item-txt"><span class="item-nome">Tabela FIPE e previsão do tempo</span><span class="item-sub">FIPE uma vez por mês; previsão do Open-Meteo, só com a cidade ou, se você tocar em atualizar, o seu local aproximado.</span></span></div>` : ''}
         ${d.agenda && /^https:\/\/calendar\.google\.com\//.test(d.agenda.link || '') ? `<a class="mais-linha" href="${esc(d.agenda.link)}" target="_blank" rel="noopener">${icon('calendar')}<span class="item-txt"><span class="item-nome">Minha agenda no Google</span><span class="item-sub">Os meus vencimentos e os do casal. Toque para abrir ou adicionar.</span></span>${fonte(d.agenda.ok ? 'ok' : 'erro')}</a>` : ''}
       </div></section>
       <section class="sec sec-sobre"><div class="sec-cab"><h2>Sobre</h2></div><div class="lista sobre">

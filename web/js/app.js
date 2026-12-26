@@ -1,14 +1,14 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.6.0';
-import { api } from './api.js?v=0.6.0';
-import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.6.0';
+import { CONFIG } from './config.js?v=0.6.1';
+import { api } from './api.js?v=0.6.1';
+import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.6.1';
 import {
   telaPainel, telaVencimentos, telaForm, telaMais, telaGaragem, telaServico, mudarGaragem, ligarPush, desligarPush,
-  versaoPublicada, abrirLinha, zerarTela, abrirNaLista,
-} from './telas.js?v=0.6.0';
-import { lerServico, proximaRevisao } from './garagem.js?v=0.6.0';
-import { iniciarToque, ocupado } from './toque.js?v=0.6.0';
+  versaoPublicada, abrirLinha, zerarTela, abrirNaLista, tempoNoMeuLocal,
+} from './telas.js?v=0.6.1';
+import { lerServico, proximaRevisao } from './garagem.js?v=0.6.1';
+import { iniciarToque, ocupado } from './toque.js?v=0.6.1';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
@@ -222,6 +222,10 @@ const ACOES = {
   abrir: (el) => abrirLinha(el.closest('.li')),
   'ver-item': (el) => abrirNaLista(el.dataset.chave), // o link leva à lista
   'ver-veiculo': (el) => mudarGaragem({ veiculo: el.dataset.veiculo, filtro: '' }),
+  'tempo-local': async (el) => {
+    el.disabled = true; el.classList.add('girando');
+    try { toast(await tempoNoMeuLocal()); } catch { toast('Não deu para atualizar a previsão. Confira a conexão.'); el.disabled = false; el.classList.remove('girando'); }
+  },
   'entrar-demo': async () => { await api.loginDemo(); render(); },
   recarregar: async () => { await api.dados({ forcar: true }).catch(() => {}); render(); },
   voltar: () => fecharFolha(),

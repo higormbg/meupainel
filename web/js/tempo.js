@@ -1,9 +1,10 @@
 // Previsão do fim de semana pelo Open-Meteo (grátis, sem chave, uso não comercial, CC BY 4.0).
-// Só a coordenada da cidade sai do aparelho. Olha das 8h às 18h, separado em manhã e tarde.
+// Só sai do aparelho a coordenada da cidade ou, se a pessoa pedir, o local dela arredondado (cerca de 1 km). Olha das 8h às 18h, separado em manhã e tarde.
 
-import { esc, icon, diaSemana, hojeIso, somaDias, pad2 } from './ui.js?v=0.6.0';
+import { esc, icon, diaSemana, hojeIso, somaDias, pad2 } from './ui.js?v=0.6.1';
 
 const CHAVE = 'mp_tempo';
+const CHAVE_LOCAL = 'mp_local';
 const VALE_MS = 3 * 3600e3;
 
 /** Sábado e domingo que vêm; no próprio sábado, os dois; no domingo, só ele. */
@@ -39,8 +40,28 @@ function textoDia(manha, tarde) {
   return tarde === 'talvez' ? 'pode chover à tarde' : 'pode chover de manhã';
 }
 
-/** Bloco do Painel. agora: "AAAA-MM-DDTHH" no fuso do aparelho; o que já passou sai da conta. */
-export function tempoHtml(dias, moto, agora = agoraTxt()) {
+/** De onde é a previsão: o local pedido hoje neste aparelho ou, sem ele, a cidade da planilha. */
+export function onde(c, hoje = hojeIso()) {
+  try {
+    const l = JSON.parse(localStorage.getItem(CHAVE_LOCAL) || 'null');
+    if (l && l.dia === hoje) return { cidade: 'Meu local', lat: l.lat, lon: l.lon };
+  } catch { /* sem local guardado */ }
+  return c;
+}
+/** Pede a localização ao aparelho e guarda só para hoje. Falha se a pessoa não permitir. */
+export function pedirLocal() {
+  return new Promise((ok, erro) => {
+    if (!navigator.geolocation) { erro(new Error('sem localização')); return; }
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      const l = { dia: hojeIso(), lat: Number(coords.latitude.toFixed(2)), lon: Number(coords.longitude.toFixed(2)) };
+      try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(l)); } catch { /* sem espaço */ }
+      ok(l);
+    }, erro, { timeout: 12000, maximumAge: 300000 });
+  });
+}
+
+/** Bloco do Painel. info: { cidade, hora }. agora: "AAAA-MM-DDTHH" no fuso do aparelho; o que já passou sai da conta. */
+export function tempoHtml(dias, moto, agora = agoraTxt(), info = {}) {
   const hoje = agora.slice(0, 10), hora = Number(agora.slice(11, 13));
   const xs = (dias || []).filter((d) => d.dia >= hoje && d.max !== null).map((d) => {
     const horas = d.horas.filter((h) => d.dia > hoje || h.h >= hora);
@@ -49,8 +70,8 @@ export function tempoHtml(dias, moto, agora = agoraTxt()) {
   }).filter((d) => d.tarde);
   if (!xs.length) return '';
   const ico = (d) => (d.seco && moto ? 'moto' : [d.manha, d.tarde].includes('chuva') ? 'chuva' : !d.seco || d.codigo >= 3 ? 'nuvem' : 'sol');
-  return `<section class="bloco a-tempo" aria-label="Fim de semana"><span class="bloco-cab">${icon('sol')}<span>Fim de semana</span><a class="bloco-ver" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
-    <span class="dias">${xs.map((d) => `<span class="dia">${icon(ico(d))}<span><b>${Math.round(d.max)}°</b><span>${d.dia === hoje ? 'hoje' : esc(diaSemana(d.dia))}, ${d.seco && moto ? 'seco, bom para a moto' : textoDia(d.manha, d.tarde)}${!d.seco && d.pct >= 10 ? ` (${Math.round(d.pct)}%)` : ''}</span></span></span>`).join('')}</span></section>`;
+  return `<section class="bloco a-tempo" aria-label="Fim de semana"><span class="bloco-cab">${icon('sol')}<span>Fim de semana</span><button class="bloco-ver local" type="button" data-action="tempo-local" aria-label="Atualizar a previsão com a minha localização">${esc(info.cidade || 'Atualizar')}${icon('refresh')}</button></span>
+    <span class="dias">${xs.map((d) => `<span class="dia">${icon(ico(d))}<span><b>${Math.round(d.max)}°</b><span>${d.dia === hoje ? 'hoje' : esc(diaSemana(d.dia))}, ${d.seco && moto ? 'seco, bom para a moto' : textoDia(d.manha, d.tarde)}${!d.seco && d.pct >= 10 ? ` (${Math.round(d.pct)}%)` : ''}</span></span></span>`).join('')}</span><span class="fonte">${info.hora ? `Atualizado às ${esc(info.hora)}, ` : ''}<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span></section>`;
 }
 
 const agoraTxt = () => `${hojeIso()}T${pad2(new Date().getHours())}`;
@@ -63,13 +84,15 @@ function guardado(c) {
   } catch { return null; }
 }
 export function tempoGuardado(c) { const g = guardado(c); return g ? g.d : null; }
+/** Hora da previsão guardada, "20:44". */
+export function horaDoTempo(c) { const g = guardado(c); if (!g) return ''; const t = new Date(g.t); return `${pad2(t.getHours())}:${pad2(t.getMinutes())}`; }
 
-/** Previsão nova, ou a guardada se tiver menos de 3 horas. */
-export async function buscarTempo(c, demo = false) {
+/** Previsão nova, ou a guardada se tiver menos de 3 horas (forcar busca de novo). */
+export async function buscarTempo(c, demo = false, forcar = false) {
   const dias = diasDoFimDeSemana(hojeIso());
   if (demo) return dias.map((dia, i) => ({ dia, max: 31 - i * 3, min: 19, codigo: i ? 61 : 1, horas: Array.from({ length: 10 }, (_, k) => ({ h: 8 + k, p: i && k > 4 ? 65 : 5, mm: 0 })) }));
   const g = guardado(c);
-  if (g && Date.now() - g.t < VALE_MS) return g.d;
+  if (!forcar && g && Date.now() - g.t < VALE_MS) return g.d;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {

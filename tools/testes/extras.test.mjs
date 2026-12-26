@@ -73,3 +73,17 @@ test('fim de semana: manhã e tarde, horas que já passaram e dica da moto', () 
   assert.ok(!/sáb/.test(T.tempoHtml(d, true, '2027-01-09T19')), 'sábado à noite: só o domingo');
   assert.equal(T.tempoHtml(null, true), '');
 });
+
+test('previsão no local da pessoa: vale só hoje; sem ele, a cidade da planilha', () => {
+  const c = { cidade: 'Cidade <X>', lat: 1, lon: 2 };
+  const m = {};
+  globalThis.localStorage = { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } };
+  assert.equal(T.onde(c, '2027-01-08'), c);
+  m.mp_local = JSON.stringify({ dia: '2027-01-08', lat: -10.12, lon: -20.34 });
+  assert.deepEqual(T.onde(c, '2027-01-08'), { cidade: 'Meu local', lat: -10.12, lon: -20.34 });
+  assert.equal(T.onde(c, '2027-01-09'), c);
+  delete globalThis.localStorage;
+  const h = T.tempoHtml([{ dia: '2027-01-09', max: 29, min: 20, codigo: 1, horas: [{ h: 9, p: 5, mm: 0 }, { h: 14, p: 5, mm: 0 }] }], true, '2027-01-08T10', { cidade: c.cidade, hora: '20:44' });
+  assert.match(h, /data-action="tempo-local"[^>]*>Cidade &lt;X&gt;/);
+  assert.match(h, /Atualizado às 20:44/);
+});
