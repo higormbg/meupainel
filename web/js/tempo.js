@@ -1,7 +1,7 @@
 // Previsão do fim de semana pelo Open-Meteo (grátis, sem chave, uso não comercial, CC BY 4.0).
 // Só a coordenada da cidade sai do aparelho. Olha das 8h às 18h, separado em manhã e tarde.
 
-import { esc, icon, diaSemana, dataCurta, hojeIso, somaDias, pad2 } from './ui.js?v=0.5.0';
+import { esc, icon, diaSemana, hojeIso, somaDias, pad2 } from './ui.js?v=0.6.0';
 
 const CHAVE = 'mp_tempo';
 const VALE_MS = 3 * 3600e3;
@@ -31,30 +31,26 @@ export function resumir(j) {
   }));
 }
 
+/** Texto curto do dia: se chove, quando; se não, se está seco. */
 function textoDia(manha, tarde) {
-  const iguais = { seco: 'Seco o dia todo', talvez: 'Pode chover', chuva: 'Chuva' };
-  if (!manha) return { seco: 'Tarde seca', talvez: 'Pode chover à tarde', chuva: 'Chuva à tarde' }[tarde];
-  if (manha === tarde) return iguais[manha];
-  return `${{ seco: 'Manhã seca', talvez: 'Pode chover de manhã', chuva: 'Chuva de manhã' }[manha]}, ${{ seco: 'tarde seca', talvez: 'pode chover à tarde', chuva: 'chuva à tarde' }[tarde]}`;
+  if (!manha || manha === tarde) return { seco: 'seco', talvez: 'pode chover', chuva: 'chuva' }[tarde];
+  if (tarde === 'chuva') return 'chuva à tarde';
+  if (manha === 'chuva') return 'chuva de manhã';
+  return tarde === 'talvez' ? 'pode chover à tarde' : 'pode chover de manhã';
 }
 
-/** Bloco do painel. agora: "AAAA-MM-DDTHH" no fuso do aparelho; o que já passou sai da conta. */
-export function tempoHtml(dias, cidade, moto, agora = agoraTxt()) {
+/** Bloco do Painel. agora: "AAAA-MM-DDTHH" no fuso do aparelho; o que já passou sai da conta. */
+export function tempoHtml(dias, moto, agora = agoraTxt()) {
   const hoje = agora.slice(0, 10), hora = Number(agora.slice(11, 13));
   const xs = (dias || []).filter((d) => d.dia >= hoje && d.max !== null).map((d) => {
     const horas = d.horas.filter((h) => d.dia > hoje || h.h >= hora);
     const manha = comoFica(horas.filter((h) => h.h < 12)), tarde = comoFica(horas.filter((h) => h.h >= 12));
-    return { ...d, manha, tarde, pct: Math.max(0, ...horas.map((h) => h.p)) };
+    return { ...d, manha, tarde, pct: Math.max(0, ...horas.map((h) => h.p)), seco: tarde === 'seco' && (!manha || manha === 'seco') };
   }).filter((d) => d.tarde);
   if (!xs.length) return '';
-  const secos = xs.filter((d) => d.tarde === 'seco' && (!d.manha || d.manha === 'seco'));
-  const nome = (d) => (d.dia === hoje ? 'hoje' : { 'sáb': 'sábado', dom: 'domingo' }[diaSemana(d.dia)]);
-  const dica = moto && secos.length ? `Bom para a moto: ${esc(secos.map(nome).join(' e '))}. ` : '';
-  const ico = (d) => ([d.manha, d.tarde].includes('chuva') ? 'chuva' : d.manha === 'talvez' || d.tarde === 'talvez' || d.codigo >= 3 ? 'nuvem' : 'sol');
-  return `<section class="sec"><div class="sec-cab"><h2>Fim de semana</h2><span class="muted fine">${esc(cidade)}</span></div><ul class="lista">${xs.map((d) => `
-    <li><div class="linha">${icon(ico(d))}<span class="linha-txt"><b>${esc(nome(d).replace(/^./, (c) => c.toUpperCase()))}, ${esc(dataCurta(d.dia, hoje))}</b><span>${esc(textoDia(d.manha, d.tarde))}${d.pct >= 10 ? ` (${Math.round(d.pct)}%)` : ''}</span></span>
-      <span class="linha-dir"><b>${Math.round(d.max)}°</b>mín. ${Math.round(d.min)}°</span></div></li>`).join('')}</ul>
-    <p class="fine muted dica-lista">${dica}Das 8h às 18h. Previsão: <a class="fonte" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p></section>`;
+  const ico = (d) => (d.seco && moto ? 'moto' : [d.manha, d.tarde].includes('chuva') ? 'chuva' : !d.seco || d.codigo >= 3 ? 'nuvem' : 'sol');
+  return `<section class="bloco a-tempo" aria-label="Fim de semana"><span class="bloco-cab">${icon('sol')}<span>Fim de semana</span><a class="bloco-ver" href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span>
+    <span class="dias">${xs.map((d) => `<span class="dia">${icon(ico(d))}<span><b>${Math.round(d.max)}°</b><span>${d.dia === hoje ? 'hoje' : esc(diaSemana(d.dia))}, ${d.seco && moto ? 'seco, bom para a moto' : textoDia(d.manha, d.tarde)}${!d.seco && d.pct >= 10 ? ` (${Math.round(d.pct)}%)` : ''}</span></span></span>`).join('')}</span></section>`;
 }
 
 const agoraTxt = () => `${hojeIso()}T${pad2(new Date().getHours())}`;

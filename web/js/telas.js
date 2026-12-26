@@ -1,32 +1,29 @@
-// Telas: Painel (o que pede atenção na semana), Vencimentos (lista e cadastro), Garagem (garagem.js) e Mais.
+// Telas: Painel (blocos.js), Vencimentos (lista e cadastro), Garagem (garagem.js) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.5.0';
-import { api } from './api.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0';
+import { api } from './api.js?v=0.6.0';
 import {
-  esc, icon, dataCurta, dataLonga, diaSemana, quandoTxt, reais, repeteTxt, somaMeses,
-} from './ui.js?v=0.5.0';
-import { tempoGuardado, buscarTempo, tempoHtml } from './tempo.js?v=0.5.0';
-import { garagemHtml, servicoHtml } from './garagem.js?v=0.5.0';
-import { relogio, apontar, barra, noAno, maisPerto, chaveDe, diaDe, mesDe, nomeMes } from './grafico.js?v=0.5.0';
+  esc, icon, dataCurta, quandoTxt, repeteTxt, somaMeses,
+} from './ui.js?v=0.6.0';
+import { tempoGuardado, buscarTempo, tempoHtml } from './tempo.js?v=0.6.0';
+import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.6.0';
+import {
+  barra, chaveDe, corDe, iconeDe, selo, blocoProximo, blocoFaturas, blocoVeiculo, blocoVoos, blocoDepois,
+} from './blocos.js?v=0.6.0';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
 const proximos = (d) => d.itens.filter((i) => i.estado === 'depois' && i.tipo !== 'Sistema');
 
 // O que está aberto na tela sobrevive a um redesenho (por exemplo, quando os dados atualizam).
-const tela = { aberto: '', dia: 0, chave: '', mes: '' };
-export function zerarTela() { Object.assign(tela, { aberto: '', dia: 0, chave: '', mes: '' }); }
+const tela = { aberto: '', abrir: '' };
+export function zerarTela() { tela.aberto = tela.abrir; tela.abrir = ''; }
+/** Tocou num item do Painel: a lista de Vencimentos já abre nele. */
+export function abrirNaLista(chave) { tela.abrir = chave; }
 
 /** De onde vem o item, quando não é da própria pessoa. */
 const deQuem = (it, d) => (it.origem === 'despesas' ? 'Minhas Despesas' : it.aba !== d.nome ? it.aba : '');
-
-const ICONE_TIPO = { Documento: 'doc', Casa: 'home', Pet: 'pet', Garantia: 'folha', 'Saúde': 'saude', Seguro: 'escudo', Imposto: 'folha', Assinatura: 'refresh', Sistema: 'lock' };
-function iconeDe(it) {
-  if (/\bmoto\b/i.test(it.item)) return 'moto';
-  if (/\bcarro\b|\bipva\b|ve[ií]culo/i.test(it.item)) return 'carro';
-  return ICONE_TIPO[it.tipo] || 'calendar';
-}
 
 const hrefEditar = (it) => `#/editar/${encodeURIComponent(it.aba)}/${encodeURIComponent(it.id)}`;
 const maiuscula = (s) => s.replace(/^./, (c) => c.toUpperCase());
@@ -55,12 +52,12 @@ function linha(it, d) {
     : `<a class="${naHora ? 'btn btn-sec' : 'link'}" href="${esc(CONFIG.LINKS.lembretes)}" target="_blank" rel="noopener">Abrir no Minhas Despesas ${icon('sair', 'ico ico-sm')}</a>`;
   return `<li class="li li-${esc(it.estado)}${aberto ? ' aberto' : ''}" data-chave="${esc(chave)}" data-id="${esc(it.id)}" data-aba="${esc(it.aba)}" data-vence="${esc(it.vence)}" data-repete="${esc(it.repete)}"${podeFeito ? ' data-arrasta' : ''}><div class="li-dentro">
     <div class="atras" aria-hidden="true">${icon('visto')}Já fiz</div>
-    <div class="frente"><button class="linha" data-action="abrir" aria-expanded="${aberto}">${icon(iconeDe(it))}
+    <div class="frente"><button class="linha" data-action="abrir" aria-expanded="${aberto}">${selo(iconeDe(it), corDe(it))}
       <span class="linha-txt"><b>${esc(it.item)}</b>${atencao(it) ? `<em>${esc(maiuscula(quandoTxt(it.dias)))}</em>` : ''}<span>${esc(sub)}${fonte && curto ? ` • ${esc(fonte)}` : ''}</span></span>${icon('chevron', 'ico seta')}</button>
       <div class="gaveta"><div><div class="gaveta-dentro">${it.vence && it.estado !== 'feito' ? barra(1 - it.dias / ciclo, `Quanto já passou até ${data}`) : ''}
         ${detalhes ? `<p>${detalhes}</p>` : ''}${botoes ? `<div class="acoes">${botoes}</div>` : ''}</div></div></div></div></div></li>`;
 }
-const cartao = (xs, d, cls = '') => `<ul class="lista ${cls}">${xs.map((it) => linha(it, d)).join('')}</ul>`;
+const cartao = (xs, d) => `<ul class="lista">${xs.map((it) => linha(it, d)).join('')}</ul>`;
 
 /** Abre ou fecha os detalhes de um item (um por vez). */
 export function abrirLinha(li) {
@@ -77,95 +74,49 @@ function avisoFontes(d) {
   return ruins.length ? `<p class="fine muted nota-fonte">${icon('alert', 'ico ico-sm')} Não deu para ler ${esc(ruins.join(' e '))} agora. O resto está em dia.</p>` : '';
 }
 
-/** Bloco logo abaixo do relógio: o que pede atenção ou, com o anel girado, o mês escolhido. */
-function blocoLista(d) {
-  if (tela.mes) {
-    const xs = noAno(d.itens).filter((i) => mesDe(diaDe(i), d.hoje) === tela.mes);
-    return `<div class="sec-cab"><h2>${esc(nomeMes(tela.mes))}</h2><button class="link" data-action="relogio-hoje">Voltar para hoje</button></div>
-      ${xs.length ? cartao(xs, d, 'destaque') : '<div class="lista vazio-ok"><b>Mês livre</b>Nada vence aqui.</div>'}`;
-  }
-  const xs = d.itens.filter(atencao);
-  return `<div class="sec-cab"><h2>Precisa de atenção</h2></div>${xs.length
-    ? `${cartao(xs, d, 'destaque')}${xs.some(editavel) ? '<p class="fine muted dica-lista">Toque para abrir ou arraste para a direita para concluir.</p>' : ''}`
-    : '<div class="lista destaque vazio-ok"><b>Tudo em dia</b>Nenhum vencimento no prazo.</div>'}`;
-}
-
-// ---------- Relógio ----------
-
-let atual = null; // dados da tela em uso
-function pintar(girando = false) {
-  const raiz = document.getElementById('relogio');
-  if (!raiz || !atual) return;
-  const itens = noAno(atual.itens);
-  const item = tela.mes ? itens.find((i) => chaveDe(i) === tela.chave) : itens[0];
-  apontar(raiz, { dia: tela.dia, item, itens, hoje: atual.hoje, girando });
-}
-function levar(dia, item, girando) {
-  tela.dia = item ? diaDe(item) : dia;
-  tela.chave = item ? chaveDe(item) : '';
-  const mes = mesDe(tela.dia, atual.hoje);
-  const mudou = mes !== tela.mes;
-  tela.mes = mes;
-  pintar(girando);
-  if (mudou) { tela.aberto = ''; document.getElementById('bloco-lista').innerHTML = blocoLista(atual); }
-}
-export function girarRelogio(dia) { if (atual) levar(dia, maisPerto(noAno(atual.itens), dia), true); }
-export function soltarRelogio() { const r = document.getElementById('relogio'); if (r) r.classList.remove('girando'); }
-export function relogioHoje() {
-  zerarTela();
-  pintar();
-  document.getElementById('bloco-lista').innerHTML = blocoLista(atual);
-}
-/** Setas do teclado: pula de um vencimento para o outro. */
-export function passoRelogio(passo) {
-  const xs = atual ? noAno(atual.itens) : [];
-  if (!xs.length) return;
-  const i = tela.chave ? xs.findIndex((x) => chaveDe(x) === tela.chave) : 0;
-  levar(0, xs[Math.max(0, Math.min(xs.length - 1, i + passo))], false);
-}
-
 /** Previsão do fim de semana: mostra a guardada e troca quando a nova chega. Sem internet, fica como está. */
 const temMoto = (d) => (d.veiculos || []).some((v) => v.tipo === 'moto');
 function ligarTempo(d) {
   if (!d.tempo) return;
   buscarTempo(d.tempo, api.mode === 'demo').then((t) => {
     const el = document.getElementById('tempo');
-    if (el) el.innerHTML = tempoHtml(t, d.tempo.cidade, temMoto(d));
+    if (el) el.innerHTML = tempoHtml(t, temMoto(d));
   }).catch(() => { /* sem previsão agora */ });
 }
 
+/** Painel: primeiro o que pede atenção; depois um bloco por assunto. */
 export async function telaPainel() {
   const d = await api.dados();
-  const itens = noAno(d.itens);
-  if (tela.chave && !itens.some((i) => chaveDe(i) === tela.chave)) zerarTela();
-  const prox = proximos(d).slice(0, 3);
-  const maior = Math.max(1, ...d.faturas.map((f) => f.valor));
-  const faturas = d.faturas.length ? `<section class="sec"><div class="sec-cab"><h2>Faturas da semana</h2></div><ul class="lista">${d.faturas.map((f) => `
-      <li><a class="linha" href="${esc(CONFIG.LINKS.despesas)}" target="_blank" rel="noopener">${icon('card')}
-        <span class="linha-txt"><b>${esc(f.cartao)}</b><span>vence ${esc(diaSemana(f.vence))}, ${esc(dataCurta(f.vence, d.hoje))}</span>${d.faturas.length > 1 ? barra(f.valor / maior, `${Math.round((f.valor / maior) * 100)}% da maior fatura`) : ''}</span>
-        <span class="linha-dir"><b>${esc(reais(f.valor))}</b></span></a></li>`).join('')}</ul></section>` : '';
-  const voos = d.voos.length ? `<section class="sec"><div class="sec-cab"><h2>Voos da semana</h2></div><ul class="lista">${d.voos.map((v) => `
-      <li><a class="linha" href="${esc(CONFIG.LINKS.voos)}" target="_blank" rel="noopener">${icon('plane')}
-        <span class="linha-txt"><b>${esc(v.origem)} → ${esc(v.destino)}</b><span>${esc(v.voo)}${v.status && v.status !== 'programado' ? `, ${esc(v.status)}` : ''}</span></span>
-        <span class="linha-dir"><b>${esc(v.partida)}</b>${esc(diaSemana(v.data))}, ${esc(dataCurta(v.data, d.hoje))}</span></a></li>`).join('')}</ul></section>` : '';
+  const urgentes = d.itens.filter(atencao);
+  const [proximo, ...resto] = proximos(d).slice(0, 4);
   const semData = d.itens.filter((i) => i.estado === 'semdata').length;
+  const g = d.garagem;
+  const dupla = [proximo ? blocoProximo(proximo, d) : '', d.faturas.length ? blocoFaturas(d.faturas, CONFIG.LINKS.despesas, d.hoje) : ''].filter(Boolean);
   return {
-    html: `<section class="sec sec-relogio" aria-label="Seu ano">${relogio(d.itens, d.hoje)}</section>
-      <div class="col-lista"><section class="sec" id="bloco-lista">${blocoLista(d)}</section>
-      ${prox.length || semData ? `<section class="sec"><div class="sec-cab"><h2>Próximos</h2></div>${prox.length ? cartao(prox, d) : ''}
-        <a class="btn btn-sec btn-todos" href="#/vencimentos">Ver todos${semData ? ` (${semData} sem data)` : ''}</a></section>` : ''}</div>
-      <div class="col-extra">${faturas}${voos}<div id="tempo">${d.tempo ? tempoHtml(tempoGuardado(d.tempo), d.tempo.cidade, temMoto(d)) : ''}</div>${avisoFontes(d)}</div>`,
-    depois: () => { atual = d; ligarTempo(d); requestAnimationFrame(() => pintar()); },
+    titulo: urgentes.length ? `${urgentes.length} ${urgentes.length > 1 ? 'pedem' : 'pede'} atenção` : d.itens.length ? 'Tudo em dia' : 'Meu Painel',
+    html: `<div class="blocos">
+      ${urgente('Vencido', urgentes.filter((i) => i.estado === 'vencido'), d, ' tem-vencido')}${urgente('No prazo', urgentes.filter((i) => i.estado === 'prazo'), d)}
+      ${par(dupla)}
+      ${d.voos.length ? blocoVoos(d.voos, CONFIG.LINKS.voos, d.hoje) : ''}
+      <div id="tempo" class="bloco-largo">${d.tempo ? tempoHtml(tempoGuardado(d.tempo), temMoto(d)) : ''}</div>
+      ${g ? par(g.veiculos.map((v) => blocoVeiculo(v, resumo(v, doVeiculo(g, v.nome), d.itens, d.hoje), d))) : ''}
+      ${resto.length || semData ? blocoDepois(resto, semData, d) : ''}
+      ${d.itens.length ? '' : `<a class="bloco bloco-largo a-neutro" href="#/novo"><span class="bloco-cab">${icon('plus')}<span>Cadastrar o primeiro vencimento</span></span></a>`}
+      </div>${avisoFontes(d)}`,
+    depois: () => ligarTempo(d),
   };
 }
+const urgente = (nome, xs, d, cls = '') => (xs.length ? `<section class="urgente${cls}" aria-label="${nome}">${cartao(xs, d)}</section>` : '');
+/** Blocos de dois em dois; se sobrar um, ele ocupa a largura toda. */
+const par = (xs) => xs.map((x, i) => (xs.length % 2 && i === xs.length - 1 ? x.replace('class="bloco ', 'class="bloco bloco-largo ') : x)).join('');
 
 export async function telaVencimentos() {
   const d = await api.dados();
-  const grupo = (titulo, xs, cls = '') => (xs.length ? `<section class="sec"><div class="sec-cab"><h2>${esc(titulo)}</h2><span class="conta">${xs.length}</span></div>${cartao(xs, d, cls)}</section>` : '');
+  const grupo = (titulo, xs) => (xs.length ? `<section class="sec"><div class="sec-cab"><h2>${esc(titulo)}</h2><span class="conta">${xs.length}</span></div>${cartao(xs, d)}</section>` : '');
   const dobra = (titulo, xs) => (xs.length ? `<details class="feitos"><summary>${icon('chevron', 'ico ico-sm')}${esc(titulo)} (${xs.length})</summary>${cartao(xs, d)}</details>` : '');
   const depois = proximos(d);
   const html = d.itens.length
-    ? `<div>${grupo('Precisa de atenção', d.itens.filter(atencao), 'destaque')}
+    ? `<div>${grupo('Precisa de atenção', d.itens.filter(atencao))}
       ${grupo('Sem data', d.itens.filter((i) => i.estado === 'semdata'))}</div><div>
       ${grupo('Próximos 6 meses', depois.filter((i) => i.dias <= 182))}
       ${grupo('Mais para frente', depois.filter((i) => i.dias > 182))}
@@ -173,7 +124,7 @@ export async function telaVencimentos() {
       ${dobra('Feitos', d.itens.filter((i) => i.estado === 'feito'))}
       ${avisoFontes(d)}</div>`
     : `<div class="vazio">${icon('calendar', 'ico ico-xl')}<h1>Nenhum vencimento</h1><p class="muted">Toque em + para cadastrar o primeiro.</p></div>`;
-  return { html };
+  return { html, depois: () => document.querySelector('.li.aberto')?.scrollIntoView({ block: 'center' }) };
 }
 
 // ---------- Garagem ----------
@@ -287,7 +238,7 @@ export async function telaMais() {
         <div class="mais-linha">${icon('calendar')}<span class="item-txt"><span class="item-nome">Vencimentos</span><span class="item-sub">Planilha Meu Painel: abas ${esc(d.abas.join(' e '))}</span></span><span class="estado-ok">ok</span></div>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.despesas)}" target="_blank" rel="noopener">${icon('wallet')}<span class="item-txt"><span class="item-nome">Minhas Despesas</span><span class="item-sub">Lembretes e faturas (só leitura)</span></span>${fonte(f.despesas === 'erro' || f.faturas === 'erro' ? 'erro' : f.despesas)}</a>
         <a class="mais-linha" href="${esc(CONFIG.LINKS.voos)}" target="_blank" rel="noopener">${icon('plane')}<span class="item-txt"><span class="item-nome">Meus Voos</span><span class="item-sub">Voos dos próximos 7 dias (só leitura)</span></span>${fonte(f.voos)}</a>
-        ${d.tempo || (d.veiculos || []).length ? `<div class="mais-linha">${icon('carro')}<span class="item-txt"><span class="item-nome">Tabela FIPE e previsão do tempo</span><span class="item-sub">FIPE uma vez por mês; tempo do Open-Meteo, só com a cidade. Nada pessoal é enviado.</span></span></div>` : ''}
+        ${d.tempo || (d.veiculos || []).length ? `<div class="mais-linha">${icon('carro')}<span class="item-txt"><span class="item-nome">Tabela FIPE e previsão do tempo</span><span class="item-sub">FIPE uma vez por mês; previsão do Open-Meteo, só com a cidade. Nada pessoal é enviado.</span></span></div>` : ''}
         ${d.agenda && /^https:\/\/calendar\.google\.com\//.test(d.agenda.link || '') ? `<a class="mais-linha" href="${esc(d.agenda.link)}" target="_blank" rel="noopener">${icon('calendar')}<span class="item-txt"><span class="item-nome">Minha agenda no Google</span><span class="item-sub">Os meus vencimentos e os do casal. Toque para abrir ou adicionar.</span></span>${fonte(d.agenda.ok ? 'ok' : 'erro')}</a>` : ''}
       </div></section>
       <section class="sec sec-sobre"><div class="sec-cab"><h2>Sobre</h2></div><div class="lista sobre">

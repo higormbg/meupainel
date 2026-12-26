@@ -1,14 +1,14 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.5.0';
-import { api } from './api.js?v=0.5.0';
-import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0';
+import { api } from './api.js?v=0.6.0';
+import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.6.0';
 import {
   telaPainel, telaVencimentos, telaForm, telaMais, telaGaragem, telaServico, mudarGaragem, ligarPush, desligarPush,
-  versaoPublicada, abrirLinha, zerarTela, girarRelogio, soltarRelogio, relogioHoje, passoRelogio,
-} from './telas.js?v=0.5.0';
-import { lerServico, proximaRevisao } from './garagem.js?v=0.5.0';
-import { iniciarToque, ocupado } from './toque.js?v=0.5.0';
+  versaoPublicada, abrirLinha, zerarTela, abrirNaLista,
+} from './telas.js?v=0.6.0';
+import { lerServico, proximaRevisao } from './garagem.js?v=0.6.0';
+import { iniciarToque, ocupado } from './toque.js?v=0.6.0';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {
@@ -43,10 +43,9 @@ function barras(nome) {
       ${nome !== 'mais' ? `<a class="btn-mais" href="${nome === 'garagem' ? '#/servico' : '#/novo'}" aria-label="${nome === 'garagem' ? 'Registrar serviço' : 'Novo vencimento'}">${icon('plus')}</a>` : ''}`;
   const ABAS = abas();
   if ($tabs.querySelectorAll('.aba').length !== ABAS.length) {
-    $tabs.innerHTML = `<div class="abas"><i class="guia" aria-hidden="true"></i>${ABAS.map((a) => `<a href="#/${a.rota}" class="aba" data-rota="${a.rota}">${icon(a.ico)}<span>${a.txt}</span></a>`).join('')}</div>`;
+    $tabs.innerHTML = `<div class="abas">${ABAS.map((a) => `<a href="#/${a.rota}" class="aba" data-rota="${a.rota}">${icon(a.ico)}<span>${a.txt}</span></a>`).join('')}</div>`;
   }
   $tabs.firstElementChild.style.setProperty('--n', ABAS.length);
-  $tabs.querySelector('.guia').style.setProperty('--i', Math.max(0, ABAS.findIndex((a) => a.rota === nome)));
   $tabs.querySelectorAll('.aba').forEach((a) => {
     const on = a.dataset.rota === nome;
     a.classList.toggle('is-on', on);
@@ -97,6 +96,7 @@ async function render() {
     if (meu !== renderId) return;
     $view.dataset.rota = base;
     $view.innerHTML = t.html;
+    if (t.titulo) $top.querySelector('.titulo').textContent = t.titulo;
     if ($tabs.querySelectorAll('.aba').length !== abas().length) barras(base); // os dados chegaram e dizem se há Garagem
     if (t.depois) t.depois($view);
     if (SUB.includes(nome)) await abrirFolha(nome, arg, arg2);
@@ -220,7 +220,8 @@ async function desfazer(id, aba, vence) {
 
 const ACOES = {
   abrir: (el) => abrirLinha(el.closest('.li')),
-  'relogio-hoje': () => relogioHoje(),
+  'ver-item': (el) => abrirNaLista(el.dataset.chave), // o link leva à lista
+  'ver-veiculo': (el) => mudarGaragem({ veiculo: el.dataset.veiculo, filtro: '' }),
   'entrar-demo': async () => { await api.loginDemo(); render(); },
   recarregar: async () => { await api.dados({ forcar: true }).catch(() => {}); render(); },
   voltar: () => fecharFolha(),
@@ -277,12 +278,9 @@ document.addEventListener('click', (ev) => {
   if (fn) fn(el, ev);
 });
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && naFolha()) { fecharFolha(); return; }
-  if (ev.target.id !== 'anel') return;
-  const passo = /^Arrow(Right|Up)$/.test(ev.key) ? 1 : /^Arrow(Left|Down)$/.test(ev.key) ? -1 : 0;
-  if (passo) { ev.preventDefault(); passoRelogio(passo); }
+  if (ev.key === 'Escape' && naFolha()) fecharFolha();
 });
-iniciarToque({ girar: girarRelogio, soltar: soltarRelogio, feito: marcarFeito });
+iniciarToque({ feito: marcarFeito });
 document.addEventListener('submit', (ev) => {
   if (ev.target.id === 'form-venc') { ev.preventDefault(); salvarForm(ev.target); }
   if (ev.target.id === 'form-servico') { ev.preventDefault(); salvarServico(ev.target); }
@@ -300,7 +298,7 @@ window.addEventListener('hashchange', () => {
 });
 // Voltou para o app: busca os dados de novo (a tela só muda se algo mudou).
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && api.mode === 'live' && api.isAuthenticated()) api.atualizarEmSegundoPlano(); });
-// Chegaram dados novos: redesenha, mas espera se a pessoa está girando o anel ou arrastando um item.
+// Chegaram dados novos: redesenha, mas espera se a pessoa está arrastando um item.
 function atualizarTela() {
   if (SUB.includes(rota().nome)) return;
   if (ocupado() || $view.querySelector('[data-ocupado]')) { setTimeout(atualizarTela, 400); return; }

@@ -1,7 +1,7 @@
 // Garagem: resumo e histórico de serviços do carro e da moto. Todo texto da planilha passa por esc().
 
-import { esc, icon, dataCurta, diasEntre, mesCurto, reais, repeteTxt, somaMeses } from './ui.js?v=0.5.0';
-import { barra } from './grafico.js?v=0.5.0';
+import { esc, icon, dataCurta, diasEntre, mesCurto, reais, repeteTxt, somaMeses } from './ui.js?v=0.6.0';
+import { barra, selo } from './blocos.js?v=0.6.0';
 
 const GRUPOS = [
   ['revisao', 'Revisão', 'chave', /revis|[oó]leo/i],
@@ -60,7 +60,7 @@ function cartao(v, d, ligado) {
     ['Gasto em 12 meses', dinheiro(r.gasto12), ''],
     ...(f ? [['Tabela FIPE', dinheiro(valor), `${mesCurto(mes, d.hoje)}${x ? `, ${pct1(x.pct)} ${x.meses >= 12 ? 'em 1 ano' : `desde ${mesCurto(x.desde, d.hoje)}`}` : ''}`]] : []),
   ];
-  return `<button class="lista veiculo${ligado ? ' ligado destaque' : ''}" data-action="veiculo" data-veiculo="${esc(v.nome)}" aria-pressed="${ligado}">
+  return `<button class="lista veiculo a-veiculo${ligado ? ' ligado' : ''}" data-action="veiculo" data-veiculo="${esc(v.nome)}" aria-pressed="${ligado}">
     <span class="veic-cab">${icon(v.tipo)}<span class="veic-nome">${esc(v.nome)}</span></span>
     <span class="veic-km"><b>${r.km === null ? '–' : esc(Number(r.km).toLocaleString('pt-BR'))}</b> km${r.kmEm ? `<small>em ${esc(dataCurta(r.kmEm, d.hoje))}</small>` : ''}</span>
     ${r.rev && prox ? barra(r.ciclo, `${Math.round(r.ciclo * 100)}% do caminho até a próxima revisão`) : ''}
@@ -71,7 +71,7 @@ function linha(s, d) {
   const g = grupoDe(s);
   const sub = [dataCurta(s.data, d.hoje), s.km !== null ? kmTxt(s.km) : ''].filter(Boolean).join(', ');
   const det = [s.oficina, s.detalhes].filter(Boolean).map(esc).join('<br>');
-  return `<li class="li" data-chave="g/${esc(s.id)}"><div class="li-dentro"><div class="frente"><button class="linha" data-action="abrir" aria-expanded="false">${icon(g[2])}
+  return `<li class="li" data-chave="g/${esc(s.id)}"><div class="li-dentro"><div class="frente"><button class="linha" data-action="abrir" aria-expanded="false">${selo(g[2], 'veiculo')}
       <span class="linha-txt"><b>${esc(s.servico)}</b><span>${s.pendente ? 'Salvando…' : esc(sub)}</span></span>
       ${s.valor ? `<span class="linha-dir"><b>${esc(dinheiro(s.valor))}</b></span>` : ''}${icon('chevron', 'ico seta')}</button>
       <div class="gaveta"><div><div class="gaveta-dentro">${det ? `<p>${det}</p>` : '<p>Sem detalhes.</p>'}
