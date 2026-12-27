@@ -54,6 +54,7 @@ function handleDados_(params, email) {
     hoje: hoje, nome: minha, abas: [minha, ABA_COMUM], itens: itens, faturas: faturas, voos: voos, fontes: fontes,
     veiculos: extras.veiculos, tempo: extras.tempo, garagem: lerGaragem_(),
     emDias: true, // o app só oferece repetição em dias se esta versão da API souber gravar
+    backup: ehDono_(email) ? lerRotina_('backup') : null,
     aviso: lerRotina_('aviso'), agenda: agendaDe_(minha), aparelhos: lerAssinaturas_().filter(function (s) { return s.email === email; }).length,
   };
 }

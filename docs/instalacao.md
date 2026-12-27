@@ -22,6 +22,7 @@ Pegue também o ID da planilha do **Minhas Despesas** e da **Meus Voos**, do mes
 | `DONOS` | `seu-email@gmail.com=Nome1, email-dela@gmail.com=Nome2` (o nome depois do `=` é o nome da aba) |
 | `DESPESAS_ID` | ID da planilha do Minhas Despesas |
 | `VOOS_ID` | ID da planilha do Meus Voos |
+| `BACKUP_ID` | Opcional: ID de uma planilha vazia sua, que recebe o backup semanal (guarda 8 semanas). Para copiar na hora, rode `backupAgora` |
 
 5. No editor, escolha a função **`configurar`** e clique em **Executar**. Autorize (planilhas, enviar e-mail de alerta, serviços externos, gatilhos e agendas). O registro mostra quem tem acesso, se leu os outros dois apps e se criou as agendas.
 6. Rode **`testarPainel`**: o registro mostra o que apareceria no seu painel hoje.

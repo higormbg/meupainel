@@ -3,6 +3,8 @@
  * ENTROU no prazo (ou venceu) desde a última checagem, manda UM push com a lista. Nos outros
  * dias, nada. Faturas e voos não geram push aqui: o Minhas Despesas e o Meus Voos já avisam.
  *
+ * No fim, faz o backup da semana, se for o dia (Backup.gs).
+ *
  * Guardado nas propriedades: AVISADOS_* (chaves já avisadas) e AVISO_* (texto do
  * último aviso, que o service worker busca quando o push chega).
  */
@@ -32,6 +34,8 @@ function avisarDiario() {
   } catch (e) {
     registrarRotina_('aviso', false, e.message);
     throw e;
+  } finally {
+    backupSemanal_();
   }
 }
 

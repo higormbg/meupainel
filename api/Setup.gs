@@ -6,9 +6,10 @@
  * Opcionais:
  *   DESPESAS_ID      planilha do Minhas Despesas (lê Lembretes e Faturas OF; nunca grava)
  *   VOOS_ID          planilha do Meus Voos (lê a aba Voos; nunca grava)
+ *   BACKUP_ID        planilha vazia, sua, que recebe o backup semanal (vazia: sem backup)
  *   ALERT_EMAIL      para onde vão os alertas de segurança (padrão: o dono)
  *   SEGURANCA_ALERTAS=0 desliga os e-mails de segurança
- * Gravadas pelo script: SESSION_SECRET, SESSION_VERSION, DONO_EMAIL, PUSH_*, AVISADOS_*, AVISO_*, ROTINA_*, AGENDA_*.
+ * Gravadas pelo script: SESSION_SECRET, SESSION_VERSION, DONO_EMAIL, PUSH_*, AVISADOS_*, AVISO_*, ROTINA_*, AGENDA_*, BACKUP_ULTIMO.
  * Abas opcionais: Veículos (valor na Tabela FIPE) e Tempo (cidade da previsão do fim de semana).
  */
 

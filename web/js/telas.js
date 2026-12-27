@@ -1,16 +1,16 @@
 // Telas: Painel (blocos.js), Vencimentos (lista e cadastro), Garagem (garagem.js) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.6.2';
-import { api } from './api.js?v=0.6.2';
+import { CONFIG } from './config.js?v=0.7.0';
+import { api } from './api.js?v=0.7.0';
 import {
   esc, icon, dataCurta, quandoTxt, repeteTxt, somaMeses,
-} from './ui.js?v=0.6.2';
-import { tempoGuardado, horaDoTempo, buscarTempo, tempoHtml, onde, pedirLocal } from './tempo.js?v=0.6.2';
-import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.6.2';
+} from './ui.js?v=0.7.0';
+import { tempoGuardado, horaDoTempo, buscarTempo, tempoHtml, onde, pedirLocal } from './tempo.js?v=0.7.0';
+import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.7.0';
 import {
   barra, chaveDe, corDe, iconeDe, selo, blocoProximo, blocoFaturas, blocoVeiculo, blocoVoos, blocoDepois,
-} from './blocos.js?v=0.6.2';
+} from './blocos.js?v=0.7.0';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
@@ -249,6 +249,7 @@ export async function telaMais() {
         <a class="mais-linha" href="${esc(CONFIG.LINKS.voos)}" target="_blank" rel="noopener">${icon('plane')}<span class="item-txt"><span class="item-nome">Meus Voos</span><span class="item-sub">Voos dos próximos 7 dias (só leitura)</span></span>${fonte(f.voos)}</a>
         ${d.tempo || (d.veiculos || []).length ? `<div class="mais-linha">${icon('carro')}<span class="item-txt"><span class="item-nome">Tabela FIPE e previsão do tempo</span><span class="item-sub">FIPE uma vez por mês; previsão do Open-Meteo, só com a cidade ou, se você tocar em atualizar, o seu local aproximado.</span></span></div>` : ''}
         ${d.agenda && /^https:\/\/calendar\.google\.com\//.test(d.agenda.link || '') ? `<a class="mais-linha" href="${esc(d.agenda.link)}" target="_blank" rel="noopener">${icon('calendar')}<span class="item-txt"><span class="item-nome">Minha agenda no Google</span><span class="item-sub">Os meus vencimentos e os do casal. Toque para abrir ou adicionar.</span></span>${fonte(d.agenda.ok ? 'ok' : 'erro')}</a>` : ''}
+        ${d.backup ? `<div class="mais-linha">${icon('escudo')}<span class="item-txt"><span class="item-nome">Backup semanal</span><span class="item-sub">${esc(quandoHora(d.backup.q))}: ${esc(d.backup.m)}</span></span><span class="estado-${d.backup.ok ? 'ok' : 'erro'}">${d.backup.ok ? 'ok' : 'falhou'}</span></div>` : ''}
       </div></section>
       <section class="sec sec-sobre"><div class="sec-cab"><h2>Sobre</h2></div><div class="lista sobre">
         <p class="muted">Dados protegidos: só usuários autorizados recebem informações da API.</p>

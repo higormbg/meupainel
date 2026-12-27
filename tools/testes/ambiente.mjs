@@ -37,9 +37,19 @@ export function abaFake(valores = []) {
 }
 
 export function planilhaFake(abas = {}) {
+  const comoAba = (n) => Object.assign(abas[n], {
+    getName: () => n,
+    copyTo: (destino) => {
+      const tmp = `Cópia de ${n}`;
+      destino.abas[tmp] = abaFake(abas[n].v);
+      return { setName: (novo) => { destino.abas[novo] = destino.abas[tmp]; delete destino.abas[tmp]; } };
+    },
+  });
   return {
     abas,
-    getSheetByName: (n) => abas[n] || null,
+    getSheets: () => Object.keys(abas).map(comoAba),
+    deleteSheet: (s) => { if (Object.keys(abas).length < 2) throw new Error('última aba'); delete abas[s.getName()]; },
+    getSheetByName: (n) => (abas[n] ? comoAba(n) : null),
     insertSheet: (n) => { abas[n] = abaFake(); return abas[n]; },
   };
 }
