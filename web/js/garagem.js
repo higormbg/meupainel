@@ -1,7 +1,7 @@
 // Garagem: resumo e histórico de serviços do carro e da moto. Todo texto da planilha passa por esc().
 
-import { esc, icon, dataCurta, diasEntre, mesCurto, reais, repeteTxt, somaMeses } from './ui.js?v=0.6.1';
-import { barra, selo } from './blocos.js?v=0.6.1';
+import { esc, icon, dataCurta, diasEntre, mesCurto, reais, repeteTxt, somaMeses } from './ui.js?v=0.6.2';
+import { barra, selo } from './blocos.js?v=0.6.2';
 
 const GRUPOS = [
   ['revisao', 'Revisão', 'chave', /revis|[oó]leo/i],

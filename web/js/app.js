@@ -1,14 +1,14 @@
 // Casco do app: login, roteador e eventos. As telas ficam em telas.js.
 
-import { CONFIG } from './config.js?v=0.6.1';
-import { api } from './api.js?v=0.6.1';
-import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.6.1';
+import { CONFIG } from './config.js?v=0.6.2';
+import { api } from './api.js?v=0.6.2';
+import { esc, icon, toast, dataCurta, dataLonga, hojeIso, proximoCiclo } from './ui.js?v=0.6.2';
 import {
   telaPainel, telaVencimentos, telaForm, telaMais, telaGaragem, telaServico, mudarGaragem, ligarPush, desligarPush,
   versaoPublicada, abrirLinha, zerarTela, abrirNaLista, tempoNoMeuLocal,
-} from './telas.js?v=0.6.1';
-import { lerServico, proximaRevisao } from './garagem.js?v=0.6.1';
-import { iniciarToque, ocupado } from './toque.js?v=0.6.1';
+} from './telas.js?v=0.6.2';
+import { lerServico, proximaRevisao } from './garagem.js?v=0.6.2';
+import { iniciarToque, ocupado } from './toque.js?v=0.6.2';
 
 // Não abre dentro de moldura de outro site (o GitHub Pages não permite frame-ancestors).
 if (window.top !== window.self) {

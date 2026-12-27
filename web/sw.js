@@ -1,7 +1,7 @@
 // Service worker: guarda só o "casco" do app (HTML, CSS, JS, ícones). Nunca guarda respostas da API.
 
 // Mantenha igual a CONFIG.VERSION (js/config.js). Mudar este valor publica uma versão nova.
-const VERSION = 'mp-0.6.1';
+const VERSION = 'mp-0.6.2';
 // Sessão do aparelho (o app grava aqui) para buscar o texto do aviso quando chega um push.
 const SESSAO = 'mp-sessao';
 const SHELL = [
@@ -22,9 +22,10 @@ self.addEventListener('install', (event) => {
   })());
 });
 
+// Os outros apps moram no mesmo endereço e dividem este espaço: só apaga o que é deste app (mp-).
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== SESSAO).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith('mp-') && k !== VERSION && k !== SESSAO).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

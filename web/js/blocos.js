@@ -1,7 +1,7 @@
 // Painel em blocos: um por assunto, cada assunto com a sua cor (as cores ficam no app.css, .a-*).
 // Também guarda o que é comum às listas: ícone, cor e barra. Todo texto da planilha passa por esc().
 
-import { esc, icon, dataCurta, diasEntre, diaSemana, quandoTxt, reais } from './ui.js?v=0.6.1';
+import { esc, icon, dataCurta, diasEntre, diaSemana, quandoTxt, reais } from './ui.js?v=0.6.2';
 
 export const chaveDe = (it) => `${it.aba}/${it.id}`;
 

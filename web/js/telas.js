@@ -1,16 +1,16 @@
 // Telas: Painel (blocos.js), Vencimentos (lista e cadastro), Garagem (garagem.js) e Mais.
 // Cada tela devolve { html, depois? }. O cadastro abre numa folha por cima da tela. Todo texto da planilha passa por esc().
 
-import { CONFIG } from './config.js?v=0.6.1';
-import { api } from './api.js?v=0.6.1';
+import { CONFIG } from './config.js?v=0.6.2';
+import { api } from './api.js?v=0.6.2';
 import {
   esc, icon, dataCurta, quandoTxt, repeteTxt, somaMeses,
-} from './ui.js?v=0.6.1';
-import { tempoGuardado, horaDoTempo, buscarTempo, tempoHtml, onde, pedirLocal } from './tempo.js?v=0.6.1';
-import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.6.1';
+} from './ui.js?v=0.6.2';
+import { tempoGuardado, horaDoTempo, buscarTempo, tempoHtml, onde, pedirLocal } from './tempo.js?v=0.6.2';
+import { garagemHtml, servicoHtml, resumo, doVeiculo } from './garagem.js?v=0.6.2';
 import {
   barra, chaveDe, corDe, iconeDe, selo, blocoProximo, blocoFaturas, blocoVeiculo, blocoVoos, blocoDepois,
-} from './blocos.js?v=0.6.1';
+} from './blocos.js?v=0.6.2';
 
 const atencao = (it) => it.estado === 'vencido' || it.estado === 'prazo';
 const editavel = (it) => it.origem === 'painel';
